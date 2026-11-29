@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d16">
+<title>MaxChess Live — Tournament Broadcast</title>
+<style>
+:root{color-scheme:dark;--gold:#f3c45b;--gold2:#a97920;--blue:#5bbdff;--ink:#070b12;--panel:#101a29;--line:#30465f;--muted:#aab8ca;--green:#55db99;--red:#ff7777}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--ink);color:#f5f7fb;font:15px/1.45 Arial,system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 45% -15%,#1b3552 0,#0a111c 48%,#05080e 100%)}
+a{color:var(--gold);text-decoration:none}button,input,select{font:inherit}
+.goldline{height:6px;background:linear-gradient(90deg,#805415,var(--gold),#fff0a6,#2973b9)}
+.wrap{width:min(1560px,96vw);margin:auto;padding:12px 0 32px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #27384d;padding:8px 3px 14px}
+.brand{font-size:22px;font-weight:1000;letter-spacing:2px;color:var(--gold)}.brand span{color:#fff}
+.toplinks{font-size:12px;color:var(--muted);text-align:right}.toplinks a{margin-left:12px}
+.kicker{font-size:11px;letter-spacing:2px;color:var(--blue);font-weight:900}
+.hero{padding:16px 3px 12px}.hero h1{font-size:clamp(28px,4vw,48px);line-height:1.04;letter-spacing:-1.2px;margin:5px 0;color:white}.hero p{margin:5px 0;color:var(--muted)}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(100deg,#172b42,#101925);border:1px solid #314a65;border-left:4px solid var(--gold);border-radius:9px;padding:12px 15px;margin:10px 0 14px}
+.summary strong{font-size:18px}.summary small{color:var(--muted)}.liveword{font-size:11px;letter-spacing:1.5px;color:var(--red);font-weight:900}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.stage{min-width:0;background:#080d15;border:1px solid #344a63;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px #0009}
+.dgt-fallback{display:none;padding:14px;background:#080d15}.dgt-fallback iframe{display:block;width:100%;height:min(70vh,820px);min-height:420px;border:1px solid #344a63;border-radius:8px;background:#080d15}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#111d2b;padding:10px 14px;border-bottom:1px solid #344a63}
+.stagehead b{letter-spacing:1px;color:var(--gold)}.stagehead span{font-size:12px;color:var(--muted)}
+.players{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:linear-gradient(90deg,#142235,#0c1420);padding:13px 15px;border-bottom:1px solid #2a3e55}
+.player{min-width:0}.player.black{text-align:right}.player strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(14px,2vw,20px)}.player small{color:var(--muted)}.versus{color:var(--gold);font-size:12px;font-weight:900;letter-spacing:1px}
+.board-zone{display:grid;grid-template-columns:minmax(280px, min(72vw,760px)) minmax(170px,1fr);gap:18px;padding:18px;align-items:start;background:radial-gradient(ellipse at 28% 48%,#172538,#080d15 70%)}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:5px solid #b58a3c;border-radius:4px;box-shadow:0 10px 25px #0009;overflow:hidden;background:#d8c7a5}
+.square{display:grid;place-items:center;position:relative;font-family:"Arial Unicode MS",serif;font-size:clamp(30px,5.4vw,76px);line-height:1;user-select:none}
+.square.light{background:#eee2c5;color:#111}.square.dark{background:#8c6748;color:#111}
+.square .coord{position:absolute;left:3px;top:2px;font:9px Arial,sans-serif;color:#765c3c;opacity:.8}
+.square.dark .coord{color:#f2e3ca}.square .piece{filter:drop-shadow(0 2px 1px #0005)}
+.board-note{display:flex;flex-direction:column;gap:10px;min-width:0}
+.info-card{border:1px solid #2e435b;border-radius:8px;background:#0e1826;padding:11px}
+.info-label{font-size:10px;color:var(--blue);font-weight:900;letter-spacing:1.5px}
+.info-value{font-size:19px;font-weight:900;color:white;margin-top:3px;overflow-wrap:anywhere}
+.info-sub{font-size:12px;color:var(--muted)}
+.moves{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.move{background:#18283b;border:1px solid #344d68;border-radius:5px;padding:4px 7px;font-size:12px;color:#e6edf7}
+.move.latest{background:#4a3815;border-color:#b38b3f;color:#ffe6a2}
+.side{background:#101a29;border:1px solid #30465f;border-radius:9px;overflow:hidden}
+.side h2{font-size:13px;letter-spacing:1.3px;color:var(--gold);margin:0;padding:12px 13px;border-bottom:1px solid #30465f}
+.sidebody{padding:12px}
+.sidebody p{font-size:13px;color:var(--muted);margin:5px 0 11px}
+.sidebody label,.setup label{display:block;font-size:12px;font-weight:800;color:#dce7f4;margin:9px 0 5px}
+input,select{width:100%;background:#070d16;color:white;border:1px solid #405a75;border-radius:7px;padding:10px;min-width:0}
+button{border:1px solid #9b762d;background:linear-gradient(140deg,#ffe28b,#c39231);color:#17120a;font-weight:900;padding:10px 12px;border-radius:7px;cursor:pointer}
+button.secondary{background:#233a54;border-color:#536b86;color:white}
+button.ghost{background:#101b29;border-color:#465e78;color:#e8eef8}
+button:disabled{opacity:.5;cursor:not-allowed}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.status{min-height:19px;font-size:12px;color:#a8d8ff;margin-top:9px;overflow-wrap:anywhere}
+
+
+/* TV-style broadcast graphics */
+.stage{position:relative}.stagehead{background:linear-gradient(90deg,#17283b,#101a28 70%,#18263a)}.stagehead b{font-size:12px}.stagehead:after{content:"MAXCHESS TV";font-size:10px;letter-spacing:1.8px;color:#a9bdd3;font-weight:900}
+.players{background:linear-gradient(100deg,#1c3048,#0b1421 50%,#1c3048);padding:16px 18px}.player strong{font-size:clamp(15px,2.2vw,22px);letter-spacing:.15px}.player small{display:inline-block;margin-top:3px;font-size:11px;letter-spacing:.7px;text-transform:uppercase}
+.versus{background:#d6ad55;color:#17120a;padding:5px 9px;border-radius:3px;font-size:10px}
+.board-zone{background:radial-gradient(ellipse at 36% 45%,#23354a 0,#0c1420 58%,#080d15 100%);padding:18px}.board{border:6px solid #9c763a;box-shadow:0 0 0 1px #e0c17c,0 14px 35px #000b}.square.light{background:#e8dfc9}.square.dark{background:#78916f}.square .piece{filter:drop-shadow(0 2px 1px #0007)}
+.broadcast-lower{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px;background:linear-gradient(100deg,#142b43,#0a1421);border-top:2px solid #d5ad58;border-bottom:1px solid #2c435c}.lower-left{display:grid;gap:3px;min-width:0}.lower-kicker{font-size:9px;letter-spacing:1.8px;color:#f0c96d;font-weight:1000}.lower-left strong{font-size:clamp(14px,2vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lower-left strong i{font-size:10px;color:#f0c96d;font-style:normal;padding:0 7px}.lower-left small{font-size:10px;letter-spacing:.8px;color:#aebdd0}.lower-right{display:flex;align-items:center;gap:10px;flex-shrink:0}.lower-score{font-size:20px;font-weight:1000;color:#f5d78f}.lower-tag{font-size:9px;font-weight:1000;letter-spacing:1px;color:#101722;background:#f0ca72;border-radius:3px;padding:5px 7px}
+.broadcast-ticker{display:flex;align-items:center;gap:12px;min-height:34px;padding:6px 12px;background:#070c13;border-top:1px solid #273b50;color:#c6d2df;font-size:10px;letter-spacing:.7px}.broadcast-ticker b{color:#edc66c;letter-spacing:1.5px}.broadcast-ticker span:nth-child(2){flex:1}.ticker-end{color:#83b8e7;font-weight:900;white-space:nowrap}
+.obs .broadcast-lower{padding:14px 26px}.obs .broadcast-ticker{padding:8px 20px;font-size:12px}
+@media(max-width:560px){.broadcast-lower{padding:9px 11px}.lower-left small{font-size:8px}.lower-tag{font-size:8px}.broadcast-ticker{font-size:9px;gap:7px}.ticker-end{display:none}}
+.clock-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #26394f}.clock-row:last-of-type{border:0}.clock-row span{font-size:11px;color:var(--muted);font-weight:800}.clock-row strong{font-variant-numeric:tabular-nums;font-size:25px;letter-spacing:1px;color:#f4d47f}.clock-row.active strong{color:#8ef0b9}
+.score-panel{padding:12px;border-bottom:1px solid #30465f;background:linear-gradient(145deg,#142236,#0c1420)}.score-title{font-size:12px;font-weight:1000;letter-spacing:1.3px;color:var(--gold)}.score-sub{font-size:11px;color:var(--muted);margin:3px 0 8px}.score-rows{display:grid;gap:5px}.score-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:7px;align-items:center;padding:6px 7px;background:#0a1320;border:1px solid #293e55;border-radius:5px;font-size:12px}.score-row .rank{color:var(--gold);font-weight:900}.score-row .score-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.score-row .points{font-weight:900;color:#f5e2ad}
+.boards{display:grid;gap:6px;margin-top:8px;max-height:350px;overflow:auto}
+.board-choice{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:#0b1420;border:1px solid #30465f;color:#edf3fa;padding:8px 9px;border-radius:6px}
+.board-choice.active{border-color:var(--gold);background:#2b2619}
+.board-choice .names{min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-choice .num{color:var(--gold);font-size:11px;font-weight:900;white-space:nowrap}
+.pill{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.8px;padding:3px 7px;border-radius:20px;background:#213247;color:#dceaff}
+.pill.live{background:#402025;color:#ffb9b9;border:1px solid #92505a}.pill.done{background:#17372b;color:#a8f4cd;border:1px solid #387b5e}
+.setup{background:#101a29;border:1px solid #30465f;border-radius:9px;padding:15px;margin:15px 0}
+.setup h2{font-size:17px;color:var(--gold);margin:0 0 5px}.hint{font-size:12px;color:var(--muted);margin:6px 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.step{background:#0a1320;border:1px solid #2b4058;border-radius:7px;padding:10px}.step b{display:block;color:var(--gold);font-size:12px}.step span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.footer{border-top:1px solid #27384d;margin-top:22px;padding-top:12px;color:#8596ac;font-size:11px}
+.emptyboard{display:grid;place-items:center;min-height:300px;text-align:center;padding:20px;color:var(--muted)}
+.emptyboard b{display:block;color:var(--gold);font-size:20px;margin:8px}
+.obs .wrap{width:100%;padding:0}.obs .topbar,.obs .hero,.obs .side,.obs .setup,.obs .footer{display:none}
+.obs .summary{margin:0;border-radius:0;border-left-width:5px;padding:12px 20px}
+.obs .layout{display:block}.obs .stage{border-radius:0;border:0;box-shadow:none}
+.obs .stagehead{padding:12px 20px}.obs .players{padding:15px 22px}
+.obs .board-zone{grid-template-columns:minmax(260px, min(57vw,780px)) minmax(220px,1fr);justify-content:center;gap:28px;padding:20px 4vw}
+.obs .square{font-size:clamp(26px,4.1vw,66px)}
+@media(max-width:850px){.board-zone{grid-template-columns:minmax(0,1fr)}.board{width:min(100%,760px);margin:auto}.layout{grid-template-columns:1fr}.board-zone{grid-template-columns:minmax(230px,1fr) minmax(145px,.8fr)}.obs .board-zone{grid-template-columns:minmax(230px,min(52vw,450px)) minmax(150px,1fr);gap:12px;padding:12px}.side{display:grid;grid-template-columns:1fr 1fr}.side h2{grid-column:1/-1}}
+@media(max-width:560px){.wrap{width:100%;padding-top:0}.topbar{padding:10px 12px}.hero{padding:14px 12px}.summary{margin:8px 8px 12px}.layout{gap:9px}.stage{border-radius:0}.board-zone{grid-template-columns:1fr;padding:10px}.board{max-width:440px;margin:auto}.board-note{display:grid;grid-template-columns:1fr 1fr}.info-card.moves-card{grid-column:1/-1}.side{margin:0 8px;display:block}.sidebody{padding:12px}.steps{grid-template-columns:1fr}.obs .board-zone{grid-template-columns:1fr;padding:10px}.obs .board{max-width:min(90vw,650px)}.obs .board-note{display:grid;grid-template-columns:1fr 1fr}.obs .players{padding:10px}.obs .stagehead{padding:9px 12px}}
+
+/* Premium broadcast control-room finish */
+:root{--gold:#e8bd61;--gold2:#8f6829;--blue:#75bfff;--ink:#05080e;--panel:#0d1623;--line:#26384d;--muted:#9eafc3}
+html,body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:.01em}
+body{background:radial-gradient(ellipse at 50% -25%,#28415c 0,#101c2b 34%,#070c14 72%,#04070c 100%)}
+.goldline{height:3px;background:linear-gradient(90deg,#6c4a18,#e4bb62 25%,#fff0bd 50%,#b48431 76%,#315c85)}
+.wrap{width:min(1680px,97vw);padding-top:15px}
+.topbar{position:relative;padding:12px 18px 16px;background:linear-gradient(110deg,#101b2aee,#0a111bee);border:1px solid #31445a;border-radius:9px;box-shadow:0 12px 35px #0005}
+.brand{font-size:25px;letter-spacing:3px;text-shadow:0 2px 14px #d9a64044}
+.toplinks{font-size:10px;letter-spacing:1px;text-transform:uppercase;line-height:2}
+.toplinks a{color:#c7d5e5;margin-left:17px}.toplinks a:hover{color:var(--gold)}
+.hero{padding:22px 5px 15px}.kicker{font-size:10px;letter-spacing:2.4px}
+.hero h1{font-size:clamp(34px,4.6vw,58px);letter-spacing:1px;font-weight:950;text-shadow:0 5px 22px #0008}
+.hero p{font-size:13px;letter-spacing:.3px}
+.summary{background:linear-gradient(105deg,#17283b,#0d1724 68%,#111c2a);border:1px solid #3a5069;border-left:3px solid var(--gold);border-radius:5px;padding:14px 18px;box-shadow:0 9px 25px #0004}
+.summary strong{font-size:20px;letter-spacing:.2px}.summary small{font-size:11px;letter-spacing:.5px}
+.layout{grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+.stage{border:1px solid #45566a;border-radius:5px;box-shadow:0 22px 65px #0009,0 0 0 1px #ffffff08}
+.stagehead{min-height:43px;padding:10px 16px;background:linear-gradient(90deg,#17283b,#0b1420);border-bottom:1px solid #3b5066}
+.stagehead b{font-size:11px;letter-spacing:1.7px}
+.stagehead:after{content:"MAXCHESS  /  TOURNAMENT CONTROL";font-size:9px;letter-spacing:1.5px;color:#9fb1c5}
+.players{padding:18px 22px;background:linear-gradient(100deg,#1a2d43,#0a1420 50%,#1a2d43);border-bottom:1px solid #3b5066}
+.player strong{font-size:clamp(17px,2.2vw,25px);font-weight:850}
+.player small{font-size:10px;letter-spacing:1.1px;color:#a9bbcf}
+.versus{background:transparent;color:#e5c478;border:1px solid #9d7a3d;padding:5px 10px}
+.board-zone{padding:22px;background:radial-gradient(ellipse at 32% 45%,#273d55 0,#101c2a 54%,#080e17 100%);gap:20px}
+.board{border:7px solid #76572d;box-shadow:0 0 0 1px #e4c57f,0 18px 38px #000b,0 0 36px #7ca6ce16;border-radius:2px}
+.square.light{background:#e6dcc4}.square.dark{background:#789078}
+.board-note{gap:9px}
+.info-card{background:linear-gradient(145deg,#142235,#0a121e);border:1px solid #334a62;border-radius:4px;padding:12px;box-shadow:inset 0 1px #ffffff08}
+.info-label{font-size:9px;letter-spacing:1.8px;color:#c4a15c}
+.info-value{font-size:21px;letter-spacing:.2px}
+.moves{gap:4px}.move{border-radius:2px;background:#1b2b3e;border-color:#3b5066;font-variant-numeric:tabular-nums}
+.move.latest{background:#4a391d;border-color:#c29a4d;color:#ffe6ad}
+.broadcast-lower{background:linear-gradient(100deg,#182c42,#0a1420 70%);border-top:2px solid #cba354;padding:13px 18px}
+.lower-kicker{font-size:9px;letter-spacing:2px}
+.lower-left strong{font-size:clamp(16px,2.2vw,23px);letter-spacing:.2px}
+.lower-left small{font-size:9px;letter-spacing:1.1px}
+.lower-score{font-size:23px}.lower-tag{font-size:9px;letter-spacing:1.2px;border-radius:2px}
+.broadcast-ticker{background:#050a11;border-top:1px solid #3a4a5d;min-height:38px;padding:8px 15px;font-size:9px;letter-spacing:1px}
+.broadcast-ticker b{font-size:10px}
+.side{background:linear-gradient(160deg,#111e2d,#0a111b);border:1px solid #3b5066;border-radius:5px;box-shadow:0 12px 35px #0005}
+.side h2{font-size:10px;letter-spacing:2px;padding:14px 15px;background:#17273a}
+.score-panel{background:linear-gradient(145deg,#17283b,#0c1521);padding:14px}
+.score-title{font-size:10px;letter-spacing:1.8px}
+.score-row{background:#0a121d;border-color:#2d4055;border-radius:3px;padding:8px;font-variant-numeric:tabular-nums}
+.board-choice{border-radius:3px}.board-choice.active{background:#302817;border-color:#d5ad58}
+.setup{background:linear-gradient(145deg,#111e2d,#0a111b);border:1px solid #34495f;border-radius:5px;padding:18px}
+.setup h2{font-size:18px;letter-spacing:.2px}
+.step{border-radius:4px;background:#0a131f;border-color:#2e4258}
+input,select{border-radius:4px;background:#070d16;border-color:#42566d}
+button{border-radius:4px;letter-spacing:.3px}
+button.secondary,button.ghost{border-radius:4px}
+.footer{font-size:10px;letter-spacing:.2px}
+.embedded-tournaments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.embedded-event{min-width:0;padding:12px;background:linear-gradient(145deg,#142235,#0a121e);border:1px solid #334a62;border-radius:4px}.embedded-event>b{display:block;color:#e8bd61;font-size:10px;letter-spacing:1.3px}.embedded-event p{margin:5px 0 10px;color:#9eafc3;font-size:11px}.embedded-event iframe{display:block;width:100%;height:420px;border:1px solid #34495f;background:#05080e}@media(max-width:700px){.embedded-tournaments{grid-template-columns:1fr}.embedded-event iframe{height:390px}}.tournament-directory{padding:0 14px 14px}.directory-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 2px 9px;border-top:1px solid #34495f}.directory-title h3{margin:0;color:var(--gold);font-size:12px;letter-spacing:1.4px}.directory-title span{font-size:10px;color:var(--muted)}.directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.directory-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;background:linear-gradient(145deg,#142235,#0a121e);border:1px solid #334a62;border-radius:4px;color:#eef4fb}.directory-card:hover{border-color:var(--gold);background:#18283b}.directory-card b{font-size:9px;letter-spacing:1.4px;color:#c4a15c}.directory-card strong{font-size:14px;color:#fff}.directory-card span{font-size:11px;line-height:1.45;color:var(--muted);flex:1}.directory-card em{font-size:10px;font-style:normal;font-weight:900;color:var(--gold)}.directory-note{margin:10px 2px 0;color:var(--muted);font-size:10px;line-height:1.5}@media(max-width:850px){.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.directory-grid{grid-template-columns:1fr}.directory-card{padding:13px}.directory-title{align-items:flex-start;flex-direction:column}}.watch-section{margin:18px 0;background:linear-gradient(145deg,#111e2d,#09111c);border:1px solid #3b5066;border-radius:5px;overflow:hidden;box-shadow:0 12px 35px #0005}.watch-heading{padding:14px 17px;border-bottom:1px solid #34495f;background:linear-gradient(90deg,#17283b,#0b1420)}.watch-heading h2{margin:0;color:var(--gold);font-size:15px;letter-spacing:1.5px}.watch-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}.watch-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:14px;padding:14px}.watch-video{min-width:0}.watch-video iframe{display:block;width:100%;aspect-ratio:16/9;border:1px solid #34495f;background:#05080e}.watch-match{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px;background:#0a1420;border:1px solid #30465f}.watch-match h3{margin:0;color:#fff;font-size:20px}.watch-match p{margin:0;color:var(--muted);font-size:12px}.watch-actions{display:flex;gap:8px;flex-wrap:wrap}.watch-actions a{display:inline-block;padding:9px 11px;border:1px solid #9b762d;background:linear-gradient(140deg,#ffe28b,#c39231);color:#17120a;font-size:12px;font-weight:900;border-radius:4px}.watch-actions a.secondary{background:#233a54;border-color:#536b86;color:white}.watch-more{padding:0 14px 14px;color:var(--muted);font-size:12px}.watch-more a{font-weight:800}@media(max-width:700px){.watch-grid{grid-template-columns:1fr}.watch-match h3{font-size:18px}}
+
+.obs .stage{box-shadow:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{display:block}.side h2{grid-column:auto}}
+@media(max-width:560px){.wrap{width:100%;padding-top:0}.topbar{border-radius:0;padding:11px 13px}.toplinks{font-size:9px}.hero{padding:16px 13px}.summary{border-radius:0;margin:8px 0 12px}.board-zone{padding:12px}.broadcast-lower{padding:10px 12px}.setup{margin:12px 8px}.side{margin:0 8px}}
+
+
+/* MaxChess broadcast desk — featured world championship game */
+.mc-desk{margin:18px 0 22px;border:1px solid #425a76;border-radius:12px;overflow:hidden;background:#0b1420;box-shadow:0 18px 45px #0008}
+.mc-desk-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 17px;background:linear-gradient(100deg,#203650,#111c2b);border-bottom:2px solid #d5ad58}
+.mc-desk-head h2{margin:0;color:#f3c45b;font-size:clamp(19px,3vw,27px);letter-spacing:.5px}
+.mc-desk-head small{color:#b8c7d9;font-size:11px;letter-spacing:1px}
+.mc-desk-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#101d2d;border-bottom:1px solid #30465f}
+.mc-desk-meta strong{font-size:clamp(15px,2.2vw,21px)}.mc-desk-meta .result{color:#f4d27c;font-weight:1000;font-size:19px}
+.mc-desk-grid{display:grid;grid-template-columns:minmax(240px, min(52vw,610px)) minmax(260px,1fr);gap:16px;padding:16px;background:radial-gradient(ellipse at 30% 40%,#1a2a3e,#080d15 75%)}
+.mc-desk-board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:6px solid #a9823d;box-shadow:0 0 0 1px #e4c77f,0 12px 30px #000b;overflow:hidden}
+.mc-desk-square{display:grid;place-items:center;position:relative;font-family:"Arial Unicode MS",serif;font-size:clamp(24px,4.3vw,55px);line-height:1;user-select:none}
+.mc-desk-square.light{background:#e8dfc9;color:#111}.mc-desk-square.dark{background:#78916f;color:#111}
+.mc-desk-square .coord{position:absolute;left:3px;top:2px;font:9px Arial,sans-serif;color:#705b3c}
+.mc-desk-square.dark .coord{color:#f5ead6}
+.mc-desk-side{min-width:0;display:flex;flex-direction:column;gap:10px}
+.mc-desk-card{border:1px solid #30465f;border-radius:8px;background:#101b2a;padding:12px}
+.mc-desk-label{font-size:10px;font-weight:900;letter-spacing:1.4px;color:#6ec2ff}
+.mc-desk-current{font-size:19px;font-weight:900;color:#fff;margin-top:3px}
+.mc-desk-controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.mc-desk-controls button{min-width:42px}
+.mc-desk-controls button:disabled{opacity:.4}
+.mc-desk-notation{max-height:430px;overflow:auto}
+.mc-desk-notation table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mc-desk-notation th,.mc-desk-notation td{padding:6px 7px;border-bottom:1px solid #293d53;text-align:left}
+.mc-desk-notation th{color:#f3c45b;font-size:11px;position:sticky;top:0;background:#101b2a}
+.mc-desk-notation button{width:100%;padding:6px 7px;background:#17283b;border:1px solid transparent;color:#edf3fa;text-align:left;border-radius:4px;font-size:13px}
+.mc-desk-notation button.active{background:#4b3916;border-color:#d5ad58;color:#ffe5a0}
+.mc-desk-note{padding:10px 16px;color:#aebed1;font-size:11px;border-top:1px solid #30465f;background:#080f19}
+@media(max-width:760px){.mc-desk-grid{grid-template-columns:1fr;padding:11px}.mc-desk-board{max-width:540px;margin:auto}.mc-desk-notation{max-height:330px}.mc-desk-side{display:grid;grid-template-columns:1fr}.mc-desk-head,.mc-desk-meta{padding:11px 12px}}
+
+
+/* Refined MaxChess Watch and broadcast desk */
+.watch-section{margin:24px 0 30px;background:#0b1420;border:1px solid #34485f;border-radius:10px;overflow:hidden;box-shadow:0 16px 42px #0006}
+.watch-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:23px 26px;background:linear-gradient(110deg,#1a2b40,#0d1725);border-bottom:1px solid #34485f}
+.watch-eyebrow{display:block;color:#d5ad58;font-size:10px;font-weight:900;letter-spacing:2px;margin-bottom:5px}
+.watch-heading h2{margin:0;color:#f7f1e4;font-size:clamp(22px,3vw,30px);letter-spacing:1px}
+.watch-heading p{margin:6px 0 0;color:#aebed1;font-size:13px}
+.watch-free,.mc-desk-status{white-space:nowrap;border:1px solid #806b3e;border-radius:30px;padding:7px 11px;color:#f1cd7a;font-size:10px;font-weight:900;letter-spacing:1px}
+.watch-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.8fr);gap:18px;padding:20px 22px}
+.watch-video iframe{display:block;width:100%;aspect-ratio:16/9;border:1px solid #3a4b60;border-radius:7px;background:#05080e}
+.watch-caption{margin:8px 0 0;color:#93a5ba;font-size:11px;line-height:1.5}
+.watch-match{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:11px;padding:22px;background:linear-gradient(145deg,#17283b,#0e1927);border:1px solid #3a4e65;border-radius:8px}
+.watch-match-label{color:#d5ad58;font-size:10px;font-weight:900;letter-spacing:1.8px}
+.watch-match h3{margin:0;color:#fff;font-size:clamp(23px,3vw,31px);line-height:1.1}
+.watch-event{margin:0;color:#aebed1;font-size:12px}
+.watch-score{display:flex;align-items:center;gap:12px;margin:4px 0 5px}
+.watch-score strong{color:#f4d27c;font-size:27px}.watch-score span{color:#aebed1;font-size:10px;font-weight:800;letter-spacing:1px}
+.watch-primary{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;border-radius:5px;background:linear-gradient(120deg,#f2d58b,#c39136);color:#15120c;font-size:11px;font-weight:1000;letter-spacing:.7px}
+.watch-primary span{font-size:17px}
+.watch-secondary{color:#c3d0df;font-size:11px;text-decoration:underline;text-underline-offset:3px}
+.mc-desk{margin:2px 22px 20px;border:1px solid #3b5068;border-radius:9px;overflow:hidden;background:#0a111b;box-shadow:0 10px 28px #0005}
+.mc-desk-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:17px 20px;background:#142338;border-bottom:1px solid #344b63}
+.mc-desk-head small{color:#d5ad58;font-size:10px;font-weight:900;letter-spacing:1.8px}
+.mc-desk-head h2{margin:4px 0;color:#fff;font-size:clamp(20px,2.5vw,26px)}
+.mc-desk-head p{margin:0;color:#aabbd0;font-size:12px}
+.mc-desk-meta{display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:14px 20px;background:#0e1a29;border-bottom:1px solid #293d53}
+.mc-player{display:flex;flex-direction:column;gap:4px}.mc-player strong{color:#f4f6fa;font-size:14px}.mc-player span{color:#d5ad58;font-size:9px;font-weight:900;letter-spacing:1.3px}
+.mc-player-black span{color:#9fb5d0}.mc-versus{color:#647990;font-size:10px;font-weight:900}
+.mc-result{margin-left:auto;color:#f3d58e;font-size:22px;font-weight:900}
+.mc-event-meta{padding-left:16px;border-left:1px solid #34485f;color:#91a5bc;font-size:10px;line-height:1.6}
+.mc-desk-grid{display:grid;grid-template-columns:minmax(260px,1.1fr) minmax(260px,.9fr);gap:16px;padding:18px;background:#0b1420}
+.mc-board-panel,.mc-desk-card{min-width:0;padding:13px;background:#111e2d;border:1px solid #2e435a;border-radius:7px}
+.mc-panel-title,.mc-desk-label{margin-bottom:9px;color:#d5ad58;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.mc-desk-board{width:min(100%,560px);margin:0 auto;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:4px solid #9d7b42;box-shadow:0 0 0 1px #e4c77f,0 8px 24px #0008;overflow:hidden}
+.mc-desk-square{display:grid;place-items:center;position:relative;font-family:"Arial Unicode MS",serif;font-size:clamp(22px,4vw,49px);line-height:1;user-select:none}
+.mc-desk-controls{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:13px}
+.mc-desk-controls button{min-width:72px;padding:9px 10px;font-size:10px;font-weight:900}
+.mc-desk-side{min-width:0;display:flex;flex-direction:column;gap:12px}
+.mc-desk-card{padding:14px}
+.mc-position-card{background:linear-gradient(120deg,#17283b,#111e2d)}
+.mc-desk-current{color:#fff;font-size:19px;font-weight:900;margin:2px 0 5px}
+.mc-desk-card small{color:#9eb0c4;font-size:11px}
+.mc-notation-heading{margin-bottom:8px}.mc-notation-heading .mc-desk-label{margin:0 0 3px}
+.mc-notation-heading small{display:block}
+.mc-desk-notation{max-height:440px;overflow:auto;border:1px solid #293d53;border-radius:5px}
+.mc-desk-notation table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mc-desk-notation th,.mc-desk-notation td{padding:7px 8px;border-bottom:1px solid #293d53;text-align:left}
+.mc-desk-notation th{color:#d5ad58;font-size:10px;position:sticky;top:0;background:#142338}
+.mc-desk-notation button{width:100%;padding:7px 8px;background:transparent;border:1px solid transparent;color:#edf3fa;text-align:left;border-radius:4px;font-size:13px}
+.mc-desk-notation button:hover{background:#20334a}.mc-desk-notation button.active{background:#4b3916;border-color:#d5ad58;color:#ffe5a0}
+.mc-desk-note{padding:12px 17px;color:#91a5bc;font-size:10px;line-height:1.6;border-top:1px solid #293d53;background:#0d1724}
+.watch-footer{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #2d4055;background:#0d1724}
+.watch-footer span{color:#d5ad58;font-size:9px;font-weight:900;letter-spacing:1.4px}
+.watch-footer a{color:#b8c9dc;font-size:11px}.watch-footer a:first-of-type{color:#f2d58b;font-weight:800}
+@media(max-width:760px){.watch-heading{padding:18px 15px}.watch-grid{grid-template-columns:1fr;padding:14px}.watch-match{padding:18px}.mc-desk{margin:0 12px 14px}.mc-desk-grid{grid-template-columns:1fr;padding:12px}.mc-desk-board{max-width:500px}.mc-desk-side{display:grid;grid-template-columns:1fr}.mc-desk-notation{max-height:300px}.mc-desk-meta{gap:11px;padding:12px 14px}.mc-event-meta{width:100%;padding:8px 0 0;border-left:0;border-top:1px solid #34485f}.watch-footer{padding:13px 15px;gap:12px}}
+@media(max-width:430px){.watch-free{display:none}.mc-desk-head{padding:14px}.mc-desk-status{font-size:8px}.mc-desk-controls button{min-width:64px;padding:8px 7px}.mc-desk-square{font-size:clamp(20px,7vw,34px)}.mc-result{margin-left:auto}}
+
+/* Page hierarchy: spectator experience first, operator tools second */
+.topbar{padding:14px 4px 17px;min-height:76px}
+.toplinks{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:9px 18px;max-width:760px}
+.toplinks .liveword{flex-basis:100%;text-align:right;display:block}
+.toplinks a{margin:0;padding:5px 0;border-bottom:1px solid transparent}
+.toplinks a:hover{border-color:var(--gold);color:#fff}
+.watch-section{margin:22px 0 34px}
+.watch-heading{padding:27px 30px}
+.watch-grid{padding:22px 26px;gap:22px}
+.watch-match{padding:27px}
+.mc-desk{margin:2px 26px 24px}
+.control-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:13px 15px;border-left:3px solid var(--gold);background:#101b29;border-top:1px solid #2b4057;border-bottom:1px solid #2b4057}
+.control-heading span{color:#f0cc78;font-size:11px;font-weight:1000;letter-spacing:1.8px}
+.control-heading p{margin:0;color:#9fb0c3;font-size:11px}
+@media(max-width:760px){.wrap{width:min(100% - 20px,720px);padding-top:8px}.topbar{align-items:flex-start;flex-direction:column;gap:9px}.toplinks{justify-content:flex-start;max-width:none;gap:7px 14px}.toplinks .liveword{text-align:left}.watch-heading{padding:18px 15px}.watch-grid{padding:14px}.mc-desk{margin:0 12px 14px}.control-heading{align-items:flex-start;flex-direction:column;gap:4px}}
+
+/* Final spectator-first cleanup: remove empty video tile and idle operator dashboard */
+.watch-grid{display:none!important}
+.hero{display:none!important}
+.summary,.layout{display:none!important}
+body.feed-connected .summary{display:flex!important}
+body.feed-connected .layout{display:grid!important}
+.control-heading{margin:0 0 12px;padding:16px 19px;background:#101c2a;border:1px solid #31465d;border-left:3px solid #d9b45e;border-radius:7px}
+.control-heading span{font-size:10px;letter-spacing:1.7px}
+.setup{margin:0 0 24px;padding:22px 24px;background:#0d1724;border:1px solid #34495f;border-radius:8px;box-shadow:0 12px 30px #0005}
+.setup h2{font-size:21px;color:#f1d18a;letter-spacing:.1px}
+.setup>.hint{max-width:850px;font-size:13px;line-height:1.65;color:#b0bfd0}
+.steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.step{padding:13px;background:#111f30;border:1px solid #2e435a;border-radius:6px}
+.step b{font-size:11px;letter-spacing:.3px}
+.step span{font-size:11px;line-height:1.5}
+.setup label{margin-top:17px;font-size:11px;letter-spacing:.5px}
+.setup input{min-height:46px;background:#070e17;border-color:#455c75}
+.setup .controls{gap:9px;margin-top:13px}
+.setup button{min-height:42px;padding:10px 15px}
+.setup .broadcast-tools{max-width:260px;margin-top:12px}
+.setup>.hint:last-child{margin-top:14px;padding-top:12px;border-top:1px solid #26394f;font-size:10px}
+.watch-section{margin:22px 0 28px;border-radius:8px;box-shadow:0 18px 48px #0007}
+.watch-heading{padding:24px 28px}
+.mc-desk{margin:0 20px 20px;border-radius:7px;box-shadow:none}
+.mc-desk-head{padding:18px 21px}
+.mc-desk-grid{grid-template-columns:minmax(280px,1.05fr) minmax(280px,.95fr);gap:18px;padding:18px}
+.mc-board-panel,.mc-desk-card{border-radius:5px;background:#101c2a}
+.mc-desk-board{width:min(100%,620px);border:4px solid #9c7b43;box-shadow:0 10px 28px #0008}
+.mc-desk-controls button{min-width:74px;min-height:38px}
+.mc-desk-notation{max-height:560px}
+.watch-footer{padding:14px 22px}
+@media(max-width:760px){
+ .watch-section{margin:12px 0 20px}
+ .watch-heading{padding:17px 15px}
+ .mc-desk{margin:0 9px 12px}
+ .mc-desk-grid{grid-template-columns:1fr;padding:10px}
+ .mc-desk-board{width:min(100%,560px)}
+ .steps{grid-template-columns:1fr 1fr}
+ .setup{padding:16px;margin-bottom:18px}
+ .control-heading{padding:13px}
+ body.feed-connected .layout{grid-template-columns:1fr}
+}
+@media(max-width:430px){
+ .steps{grid-template-columns:1fr}
+ .mc-desk-controls button{min-width:calc(50% - 6px)}
+ .mc-desk-meta{align-items:flex-start}
+}
+
+
+/* Complete MaxChess TV visual redesign */
+:root{--gold:#d9b86c;--gold-bright:#f0d99b;--ink:#070b12;--surface:#101722;--surface2:#151f2d;--stroke:#293747;--muted:#a7b1bf}
+html,body{background:#070b12;color:#f4f1e9;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body{background:radial-gradient(ellipse at 50% -18%,#24364b 0,#101722 34%,#070b12 76%);letter-spacing:0}
+.goldline{height:3px;background:linear-gradient(90deg,#80622b,#e7cd8d 28%,#fff1c9 50%,#c39a4d 72%,#80622b)}
+.wrap{width:min(1440px,calc(100% - 52px));padding:22px 0 52px}
+.topbar{min-height:72px;padding:12px 20px;display:flex;align-items:center;gap:24px;background:#0d141e;border:1px solid #293747;border-radius:8px;box-shadow:0 10px 28px #0005}
+.brand{font-size:23px;letter-spacing:3px;color:#e8cc8b}.brand span{color:#f7f5ef}
+.toplinks{display:flex;align-items:center;justify-content:flex-end;gap:10px 23px;flex-wrap:wrap;font-size:10px;letter-spacing:1.2px;text-transform:uppercase}
+.toplinks .liveword{font-size:9px;letter-spacing:1.7px;color:#d8bd7c}
+.toplinks a{margin:0;color:#c1cbd7;padding:8px 0;border-bottom:1px solid transparent}
+.toplinks a:hover{color:#fff;border-color:var(--gold)}
+.watch-section{margin:26px 0 34px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.watch-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:4px 2px 20px;background:transparent;border:0;border-bottom:1px solid #344252}
+.watch-eyebrow{font-size:10px;letter-spacing:3px;color:#d8bd7c;margin-bottom:9px}
+.watch-heading h2{font-size:clamp(30px,5vw,48px);line-height:1;letter-spacing:-1.4px;font-weight:800;color:#f5f2eb}
+.watch-heading p{font-size:13px;color:#aeb8c5;margin-top:9px}
+.watch-free{border:1px solid #5f5135;border-radius:3px;color:#e7cd8d;padding:8px 12px;font-size:9px;letter-spacing:1.7px}
+.watch-grid{display:none!important}
+.mc-desk{margin:20px 0 0;border:1px solid #354354;border-radius:8px;background:#0d141e;box-shadow:0 22px 55px #0007;overflow:hidden}
+.mc-desk-head{padding:19px 24px;background:linear-gradient(105deg,#182638,#101923 75%);border:0;border-bottom:1px solid #344354}
+.mc-desk-head small{font-size:9px;letter-spacing:2.2px;color:#d8bd7c}
+.mc-desk-head h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.5px;color:#f7f4ed;margin:5px 0}
+.mc-desk-head p{font-size:11px;color:#aeb9c6}
+.mc-desk-status{border:1px solid #526044;background:#17251e;color:#b9d7a9;border-radius:3px;padding:7px 10px;font-size:9px;letter-spacing:1.4px}
+.mc-desk-meta{padding:16px 24px;background:#0b111a;border-bottom:1px solid #2b3949;gap:22px}
+.mc-player strong{font-size:16px;font-weight:700;color:#f4f1e9}
+.mc-player span{font-size:9px;letter-spacing:1.8px;color:#cdb77e}
+.mc-player-black span{color:#9eafc1}
+.mc-versus{color:#738195;font-size:9px;letter-spacing:1.6px}
+.mc-result{font-size:25px;color:#e8ce91;font-weight:700}
+.mc-event-meta{font-size:10px;color:#9caaba;border-color:#344252}
+.mc-desk-grid{grid-template-columns:minmax(300px,1.08fr) minmax(300px,.92fr);gap:18px;padding:20px;background:#0b111a}
+.mc-board-panel,.mc-desk-card{background:#111b27;border:1px solid #2d3d4f;border-radius:5px;padding:15px}
+.mc-panel-title,.mc-desk-label{color:#d8bd7c;font-size:9px;letter-spacing:1.8px;font-weight:800}
+.mc-desk-board{width:min(100%,650px);border:5px solid #8f7547;box-shadow:0 12px 34px #0009,0 0 0 1px #d2b77c}
+.mc-desk-square.light{background:#e8e1d2}
+.mc-desk-square.dark{background:#789080}
+.mc-desk-square .coord{font-size:9px;font-weight:700}
+.mc-desk-controls{justify-content:flex-start;gap:7px;margin-top:15px}
+.mc-desk-controls button{min-width:70px;min-height:39px;padding:9px 12px;border-radius:3px;font-size:9px;letter-spacing:.8px}
+button{background:#d7b76d;border:1px solid #e5cc91;color:#17140e;border-radius:3px;font-size:10px;letter-spacing:.4px}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button.secondary{background:#1c2a3a;border-color:#46586c;color:#e7edf4}
+button.ghost{background:transparent;border-color:#506176;color:#dce4ec}
+.mc-position-card{background:#172332;border-color:#35475b}
+.mc-desk-current{font-size:18px;color:#f5f1e8}
+.mc-desk-card small{color:#9eacbb}
+.mc-desk-notation{max-height:560px;border:1px solid #2a394a;border-radius:3px}
+.mc-desk-notation th{background:#182638;color:#d8bd7c;font-size:9px;letter-spacing:1.2px}
+.mc-desk-notation th,.mc-desk-notation td{padding:8px 10px;border-bottom:1px solid #273646}
+.mc-desk-notation td:first-child{width:42px;color:#8291a2;font-size:11px}
+.mc-desk-notation button{padding:7px 9px;background:transparent;border:1px solid transparent;color:#e7edf4;border-radius:3px;font-size:12px}
+.mc-desk-notation button:hover{background:#223247}
+.mc-desk-notation button.active{background:#473a20;border-color:#b89958;color:#ffe7ae}
+.mc-desk-note{padding:13px 22px;background:#0e1722;border-top:1px solid #2a394a;color:#9baaba;font-size:10px}
+.watch-footer{padding:17px 2px;background:transparent;border:0;border-top:1px solid #344252;gap:18px}
+.watch-footer span{font-size:9px;letter-spacing:1.7px;color:#d8bd7c}
+.watch-footer a{font-size:10px;color:#bac6d4}
+.control-heading{margin:35px 0 12px;padding:15px 18px;background:#111a25;border:1px solid #2d3d4f;border-left:3px solid #d8bd7c;border-radius:5px}
+.control-heading span{font-size:9px;letter-spacing:2px;color:#e4ca8b}
+.control-heading p{font-size:11px;color:#9eacbb}
+.hero,.summary,.layout{display:none!important}
+body.feed-connected .hero{display:block!important}
+body.feed-connected .summary{display:flex!important}
+body.feed-connected .layout{display:grid!important}
+body.feed-connected .control-heading{margin-top:26px}
+.setup{margin:0 0 22px;padding:22px 24px;background:#0e1722;border:1px solid #2d3d4f;border-radius:6px;box-shadow:0 12px 30px #0004}
+.setup h2{font-size:19px;color:#e8cc8b;font-weight:700}
+.setup>.hint{max-width:900px;font-size:12px;line-height:1.65;color:#a8b4c2}
+.steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.step{padding:13px;background:#131f2d;border:1px solid #2d3d4f;border-radius:4px}
+.step b{font-size:10px;color:#e2c786;letter-spacing:.4px}
+.step span{font-size:11px;line-height:1.55;color:#aab6c4}
+.setup label{font-size:10px;letter-spacing:.7px;color:#d7e0e9}
+.setup input,.setup select{min-height:43px;background:#080f18;border:1px solid #405166;border-radius:3px}
+.setup .controls{gap:8px}
+.setup .controls button{min-height:40px}
+.status{font-size:11px;color:#c4d4e4}
+.footer{border-color:#2a3949;color:#8796a8}
+@media(max-width:800px){
+ .wrap{width:calc(100% - 28px);padding-top:12px}
+ .topbar{align-items:flex-start;flex-direction:column;gap:10px;padding:13px 15px}
+ .toplinks{justify-content:flex-start;gap:8px 17px}
+ .toplinks .liveword{flex-basis:100%;text-align:left}
+ .mc-desk-grid{grid-template-columns:1fr;padding:12px}
+ .mc-desk-board{width:min(100%,560px)}
+ .mc-desk-side{display:grid;grid-template-columns:1fr}
+ .mc-desk-notation{max-height:360px}
+ .steps{grid-template-columns:1fr 1fr}
+ .watch-heading{padding-bottom:16px}
+}
+@media(max-width:520px){
+ .wrap{width:calc(100% - 18px);padding-top:8px}
+ .watch-section{margin-top:16px}
+ .watch-heading{align-items:flex-start;flex-direction:column}
+ .watch-heading h2{font-size:32px}
+ .watch-free{display:inline-block}
+ .mc-desk{margin-top:13px;border-radius:5px}
+ .mc-desk-head{padding:15px}
+ .mc-desk-meta{padding:13px;gap:12px}
+ .mc-player strong{font-size:13px}
+ .mc-event-meta{width:100%;padding:9px 0 0;border:0;border-top:1px solid #344252}
+ .mc-desk-grid{padding:9px}
+ .mc-board-panel,.mc-desk-card{padding:10px}
+ .mc-desk-controls{display:grid;grid-template-columns:1fr 1fr}
+ .mc-desk-controls button{width:100%;min-width:0}
+ .mc-desk-notation{max-height:330px}
+ .steps{grid-template-columns:1fr}
+ .setup{padding:15px}
+ .watch-footer{align-items:flex-start;flex-direction:column;gap:10px}
+ .control-heading{align-items:flex-start;flex-direction:column;gap:5px}
+}
+
+</style>
+
+<style id="maxchess-homepage-theme">
+/* Watch page: use the same visual system as the MaxChess homepage */
+:root{--bg:#161512;--panel:#262421;--panel2:#302e2c;--panel3:#1f1e1c;--line:#3c3a37;--text:#bababa;--strong:#e8e8e8;--muted:#8d8b88;--green:#629924;--green2:#85b23d;--blue:#3692e7;--boardlight:#f0d9b5;--boarddark:#b58863;--gold:#e8c765}
+html,body{background:var(--bg)!important;color:var(--text);font:15px/1.5 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg)!important}
+.goldline{height:3px;background:var(--green)}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 16px 36px}
+.topbar{height:56px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 clamp(12px,3vw,40px);margin:0 -16px;background:var(--panel);border:0;border-bottom:1px solid #000;box-shadow:0 2px 8px #0006;position:sticky;top:0;z-index:20}
+.brand{font-size:22px;font-weight:700;letter-spacing:-.3px;color:var(--strong)}
+.brand span{color:var(--strong)}
+.toplinks{display:flex;align-items:center;gap:0;text-align:right;color:var(--text);font-size:12px}
+.toplinks .liveword{font-size:11px;color:var(--green2);margin-right:14px}
+.toplinks br{display:none}
+.toplinks a{display:inline-flex;align-items:center;height:56px;padding:0 12px;margin:0;color:var(--text);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.toplinks a:hover{background:var(--panel2);color:#fff}
+.watch-section{padding-top:22px}
+.watch-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;padding:0 0 16px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.watch-eyebrow,.kicker,.control-heading>span{font-size:11px;letter-spacing:1.4px;color:var(--green2);font-weight:800}
+.watch-heading h2{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.5px;color:var(--strong);margin:4px 0}
+.watch-heading p,.control-heading p,.hero p{color:var(--muted);margin:5px 0 0;font-size:13px}
+.watch-free{background:var(--panel2);color:var(--green2);border:1px solid var(--line);border-radius:3px;padding:6px 10px;font-size:10px;font-weight:800;letter-spacing:.8px}
+.watch-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.85fr);gap:16px;align-items:stretch;margin-bottom:18px}
+.watch-video,.watch-match,.mc-desk,.summary,.stage,.side,.setup{background:var(--panel);border:1px solid var(--line);border-radius:3px;box-shadow:none}
+.watch-video{padding:10px}
+.watch-video iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;min-height:220px;border:0;background:#000}
+.watch-caption{font-size:11px;color:var(--muted);margin:8px 2px 0}
+.watch-match{padding:18px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.watch-match-label,.mc-desk-head small,.mc-panel-title,.mc-desk-label{font-size:10px;letter-spacing:1.2px;font-weight:800;color:var(--green2)}
+.watch-match h3{font-size:23px;color:var(--strong);margin:8px 0 2px}
+.watch-event{font-size:12px;color:var(--muted);margin:0}
+.watch-score{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--strong)}
+.watch-score strong{font-size:27px}.watch-score span{font-size:10px;letter-spacing:.8px;color:var(--muted)}
+.watch-primary,.watch-secondary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:3px;font-size:12px;font-weight:800;padding:11px 14px}
+.watch-primary{background:var(--green);color:#fff;width:100%}.watch-primary:hover{background:#6fae29}
+.watch-secondary{background:var(--panel2);color:var(--text);margin-top:8px;width:100%}.watch-secondary:hover{background:var(--line);color:#fff}
+.mc-desk{overflow:hidden;margin:18px 0}
+.mc-desk-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 18px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.mc-desk-head h2{font-size:20px;color:var(--strong);margin:3px 0;font-weight:700}
+.mc-desk-head p{font-size:12px;color:var(--muted);margin:0}
+.mc-desk-status{background:#1e3320;color:#a9d77d;border:1px solid #3c6330;border-radius:3px;padding:5px 8px;font-size:9px;font-weight:800;letter-spacing:.7px;white-space:nowrap}
+.mc-desk-meta{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mc-player{display:grid;gap:2px;min-width:0}.mc-player strong{color:var(--strong);font-size:14px}.mc-player span,.mc-event-meta{font-size:10px;color:var(--muted);letter-spacing:.7px}
+.mc-player-black{margin-left:auto;text-align:right}
+.mc-versus{font-size:10px;color:var(--muted);font-weight:800}
+.mc-result{font-size:18px;font-weight:800;color:var(--strong);padding:4px 10px;background:var(--panel3);border-radius:3px}
+.mc-event-meta{line-height:1.5}
+.mc-desk-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:16px;padding:16px}
+.mc-board-panel,.mc-desk-card{background:var(--panel3);border:1px solid var(--line);border-radius:3px;padding:12px;min-width:0}
+.mc-panel-title{margin-bottom:10px}
+.mc-desk-board{width:min(100%,560px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:4px solid #4a4640;border-radius:2px;overflow:hidden;margin:0 auto;background:var(--boardlight)}
+.mc-desk-square{position:relative;display:grid;place-items:center;font-size:clamp(22px,4vw,48px);line-height:1;user-select:none}
+.mc-desk-square.light{background:var(--boardlight);color:#171512}
+.mc-desk-square.dark{background:var(--boarddark);color:#171512}
+.mc-desk-square .coord{position:absolute;left:3px;top:2px;font:9px Arial,sans-serif;color:#765c3c;opacity:.8}
+.mc-desk-square.dark .coord{color:#f4e4cb}
+.mc-desk-square>span:not(.coord){filter:drop-shadow(0 1px 1px #0005)}
+.mc-desk-controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mc-desk-controls button,button{border:0;border-radius:3px;background:var(--green);color:#fff;font-weight:700;padding:9px 12px;font-size:12px;cursor:pointer}
+.mc-desk-controls button:hover,button:hover{background:#6fae29}
+.mc-desk-controls button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.mc-desk-controls button.secondary:hover{background:var(--line);color:#fff}
+.mc-desk-controls button:disabled{opacity:.4;cursor:not-allowed}
+.mc-desk-side{display:grid;align-content:start;gap:10px;min-width:0}
+.mc-desk-current{font-size:18px;font-weight:700;color:var(--strong);margin:4px 0}
+.mc-position-card small,.mc-notation-heading small{font-size:11px;color:var(--muted)}
+.mc-notation-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mc-desk-notation{max-height:430px;overflow:auto}
+.mc-desk-notation table{width:100%;border-collapse:collapse;font-size:12px}
+.mc-desk-notation th{position:sticky;top:0;background:var(--panel2);color:var(--muted);text-align:left;font-size:10px;letter-spacing:.8px;padding:7px}
+.mc-desk-notation td{border-bottom:1px solid var(--line);padding:4px 6px;color:var(--muted)}
+.mc-desk-notation td:first-child{width:30px}
+.mc-desk-notation td button{background:transparent;color:var(--strong);padding:5px 7px;font-size:12px;font-weight:600}
+.mc-desk-notation td button:hover,.mc-desk-notation td button.active{background:var(--green);color:#fff}
+.mc-desk-note{padding:10px 16px;background:var(--panel2);border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.watch-footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:11px}
+.watch-footer span{font-weight:800;color:var(--muted);letter-spacing:.8px}
+.watch-footer a{color:var(--blue);font-weight:600}
+.control-heading{margin:25px 0 8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.control-heading>span{color:var(--muted)}
+.hero{padding:12px 0 14px}
+.hero h1{font-size:26px;line-height:1.2;letter-spacing:-.3px;color:var(--strong);margin:4px 0;font-weight:700}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:13px 15px;margin:10px 0 14px;border-left:3px solid var(--green)}
+.summary strong{font-size:16px;color:var(--strong)}.summary small{color:var(--muted)}
+.summary .kicker{color:var(--muted)}
+.liveword{color:#8fc95d;font-size:10px;letter-spacing:1px;font-weight:800}
+.pill{display:inline-block;font-size:10px;font-weight:800;padding:3px 7px;border-radius:3px;background:var(--panel2);color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.stage{overflow:hidden;min-width:0}
+.stagehead{background:var(--panel2);padding:10px 13px;border-bottom:1px solid var(--line)}
+.stagehead b{font-size:11px;letter-spacing:.8px;color:var(--strong)}
+.stagehead:after{content:""}
+.stagehead span{font-size:11px;color:var(--muted)}
+.players{background:var(--panel);padding:12px 14px;border-bottom:1px solid var(--line)}
+.player strong{font-size:15px;color:var(--strong)}.player small{font-size:10px;color:var(--muted)}
+.versus{background:var(--panel2);color:var(--muted);padding:4px 7px;border-radius:3px;font-size:9px}
+.board-zone{background:var(--panel);padding:14px;gap:12px}
+.board{border:4px solid #4a4640;border-radius:2px;box-shadow:none}
+.square.light{background:var(--boardlight)}.square.dark{background:var(--boarddark)}
+.info-card{background:var(--panel3);border:1px solid var(--line);border-radius:3px;padding:10px}
+.info-label{color:var(--green2);font-size:9px;letter-spacing:1px}
+.info-value{color:var(--strong);font-size:16px}
+.info-sub{color:var(--muted);font-size:11px}
+.move{background:var(--panel2);border:1px solid var(--line);border-radius:3px;color:var(--text)}
+.move.latest{background:#25371d;border-color:#4e7330;color:#c3e89b}
+.side{overflow:hidden}
+.side h2{font-size:11px;letter-spacing:1px;color:var(--strong);background:var(--panel2);border-bottom:1px solid var(--line);padding:11px 12px}
+.sidebody{padding:12px}
+.score-panel{background:var(--panel3);padding:10px;border-bottom:1px solid var(--line)}
+.score-title{font-size:10px;color:var(--green2)}
+.score-sub{font-size:10px;color:var(--muted)}
+.score-row,.board-choice{background:var(--panel2);border:1px solid var(--line);border-radius:3px;color:var(--text)}
+.score-row .rank,.board-choice .num{color:var(--green2)}
+.score-row .points{color:var(--strong)}
+.board-choice{padding:8px}
+.board-choice.active{border-color:var(--green);background:#26351e}
+.sidebody p,.hint{color:var(--muted);font-size:11px}
+.sidebody label,.setup label{color:var(--text);font-size:11px}
+input,select{background:var(--panel3);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:9px}
+button.secondary,.controls button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.controls{gap:7px}
+.status{color:#a8d8ff;font-size:11px}
+.setup{padding:14px;margin:14px 0}
+.setup h2{color:var(--strong);font-size:16px}
+.setup .hint{color:var(--muted)}
+.step{background:var(--panel3);border:1px solid var(--line);border-radius:3px}
+.step b{color:var(--green2)}.step span{color:var(--muted)}
+.footer{border-color:var(--line);color:var(--muted)}
+.broadcast-lower{background:var(--panel2);border-top:2px solid var(--green);border-bottom:1px solid var(--line)}
+.lower-kicker{color:var(--green2)}.lower-left strong{color:var(--strong)}.lower-left small{color:var(--muted)}
+.lower-right .lower-score{color:var(--strong)}
+.lower-tag{background:var(--green);color:#fff;border-radius:3px}
+.broadcast-ticker{background:var(--panel3);border-top:1px solid var(--line);color:var(--muted)}
+.broadcast-ticker b{color:var(--green2)}.ticker-end{color:var(--muted)}
+.obs .summary{background:var(--panel);border-bottom:1px solid var(--line)}
+.obs .stagehead{background:var(--panel2)}
+@media(max-width:850px){
+ .wrap{padding-left:12px;padding-right:12px}
+ .topbar{margin-left:-12px;margin-right:-12px}
+ .toplinks a{padding:0 7px;font-size:10px}
+ .watch-grid{grid-template-columns:1fr 1fr}
+ .layout{grid-template-columns:1fr}
+ .board-zone{grid-template-columns:minmax(220px,1fr) minmax(145px,.8fr)}
+ .side{display:block}
+ .mc-desk-grid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+}
+@media(max-width:600px){
+ .wrap{padding:0 10px 28px}
+ .topbar{margin:0 -10px;padding:0 10px;height:auto;min-height:54px;align-items:flex-start;flex-direction:column;gap:0}
+ .brand{padding-top:8px}
+ .toplinks{width:100%;overflow-x:auto;justify-content:flex-start;white-space:nowrap}
+ .toplinks .liveword{display:none}
+ .toplinks a{height:38px;padding:0 10px;font-size:10px}
+ .watch-section{padding-top:15px}
+ .watch-heading{align-items:flex-start}
+ .watch-heading h2{font-size:25px}
+ .watch-free{font-size:9px}
+ .watch-grid{grid-template-columns:1fr;gap:10px}
+ .watch-video iframe{min-height:180px}
+ .mc-desk-head{align-items:flex-start;padding:12px}
+ .mc-desk-head h2{font-size:17px}
+ .mc-desk-meta{gap:8px;padding:10px}
+ .mc-player strong{font-size:12px}
+ .mc-event-meta{width:100%}
+ .mc-desk-grid{grid-template-columns:1fr;padding:10px;gap:10px}
+ .mc-desk-board{width:min(100%,440px)}
+ .mc-desk-square{font-size:clamp(22px,8vw,42px)}
+ .mc-desk-controls button{flex:1 1 40%;padding:10px 5px}
+ .mc-desk-notation{max-height:300px}
+ .board-zone{grid-template-columns:1fr;padding:10px}
+ .board{max-width:440px;margin:0 auto}
+ .board-note{display:grid;grid-template-columns:1fr 1fr}
+ .info-card.moves-card{grid-column:1/-1}
+ .side{margin:0}
+ .steps{grid-template-columns:1fr}
+ .summary{margin:8px 0 12px}
+ .broadcast-lower{padding:9px 10px}
+ .lower-left small{font-size:8px}
+ .broadcast-ticker{font-size:9px;gap:7px}
+ .ticker-end{display:none}
+}
+</style>
+
+
+<!-- MaxChess midnight-blue and gold broadcast theme -->
+<style id="maxchess-midnight-gold-theme">
+:root{
+ --bg:#090d18;--panel:#111a2b;--panel2:#17243a;--panel3:#0d1524;
+ --line:#293750;--text:#c7d0df;--strong:#f4f0e6;--muted:#8795aa;
+ --green:#c49a3a;--green2:#f0c75e;--blue:#75a9e8;
+ --boardlight:#e8dfc8;--boarddark:#536b8b;--gold:#f0c75e;
+}
+html,body{background:var(--bg)!important;color:var(--text)}
+.goldline{background:linear-gradient(90deg,#8d6824,#f0c75e,#8d6824)!important}
+.topbar{background:#0d1524!important;border-bottom:1px solid #34415b!important;box-shadow:0 3px 16px #0008!important}
+.brand,.brand span{color:#f2d27b!important}
+.toplinks,.toplinks a{color:#c7d0df!important}
+.toplinks a:hover{background:#1c2b43!important;color:#f5d47a!important}
+.watch-heading{border-color:#34415b!important}
+.watch-eyebrow,.kicker,.control-heading>span,.watch-match-label,.mc-desk-head small,.mc-panel-title,.mc-desk-label{color:#e4bd62!important}
+.watch-heading h2,.watch-match h3,.mc-desk-head h2,.mc-player strong,.mc-desk-current{color:#f4f0e6!important}
+.watch-heading p,.control-heading p,.hero p,.watch-event,.watch-caption,.mc-player span,.mc-event-meta{color:#9aa8bd!important}
+.watch-free{background:#1c2940!important;color:#f0c75e!important;border:1px solid #66552f!important}
+.watch-video,.watch-match,.mc-desk,.summary,.stage,.side,.setup{background:#111a2b!important;border:1px solid #293750!important;box-shadow:0 8px 24px #0005!important}
+.mc-desk-head{background:#17243a!important;border-color:#293750!important}
+.mc-desk-meta{background:#111a2b!important;border-color:#293750!important}
+.mc-board-panel,.mc-desk-card{background:#0d1524!important;border-color:#293750!important}
+.mc-desk-board{border:4px solid #9b7938!important;background:#e8dfc8!important}
+.mc-desk-square.light{background:#e8dfc8!important;color:#182033!important}
+.mc-desk-square.dark{background:#536b8b!important;color:#fff!important}
+.mc-desk-square.light .coord{color:#75623e!important}
+.mc-desk-square.dark .coord{color:#f3e6c8!important}
+.mc-result{background:#1c2940!important;color:#f2d27b!important}
+.mc-desk-status{background:#192b35!important;color:#a8d8c0!important;border-color:#365a52!important}
+.watch-primary,.mc-desk-controls button,button{background:linear-gradient(135deg,#9c7428,#e3b94f)!important;color:#101827!important;border:1px solid #f0ca69!important}
+.watch-primary:hover,.mc-desk-controls button:hover,button:hover{background:linear-gradient(135deg,#b88b32,#f4d77f)!important}
+.watch-secondary,.mc-desk-controls button.secondary{background:#1b2940!important;color:#d8e0ec!important;border:1px solid #3a4b67!important}
+.watch-secondary:hover,.mc-desk-controls button.secondary:hover{background:#263956!important;color:#fff!important}
+.mc-desk-notation th{background:#1b2940!important;color:#e5c36e!important}
+.mc-desk-notation td{border-color:#293750!important}
+a{color:#8eb8ed}
+@media(max-width:700px){.topbar{background:#0d1524!important}.mc-desk-board{border-width:3px!important}}
+</style>
+</head>
+<body>
+<div class="goldline"></div>
+<main class="wrap">
+<header class="topbar">
+ <div class="brand">♛ MAX<span>CHESS</span></div>
+ <div class="toplinks"><span class="liveword">● TOURNAMENT BROADCAST</span><br><a href="#watchHeading">Watch</a><a href="#maxchessBroadcastDesk">Broadcast Desk</a><a href="dgt-hub.html">DGT Hub</a><a href="tournament-desk.html">Tournament Desk</a><a href="maxchess-world.html">World & Clubs</a><a href="./">MaxChess Home</a></div>
+</header>
+<section class="watch-section" aria-labelledby="watchHeading">
+ <div class="watch-heading"><div><span class="watch-eyebrow">MAXCHESS TV</span><h2 id="watchHeading">WATCH CHESS</h2><p>Live tournament coverage and complete game replays, all in one place.</p></div><span class="watch-free">FREE · MAXCHESS</span></div>
+ <div class="watch-grid">
+  <div class="watch-video"><iframe src="https://www.youtube.com/embed/live_stream?channel=UC9B47GnzCRFHTT1BIBWvStQ" title="Official FIDE Chess live stream" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p class="watch-caption">Official FIDE Chess broadcast. If no stream is live, visit the channel for recent coverage.</p></div>
+  <div class="watch-match"><span class="watch-match-label">FEATURED REPLAY</span><h3>Sindarov vs Gukesh</h3><p class="watch-event">FIDE World Championship 2026 · Game 1</p><div class="watch-score"><strong>½ – ½</strong><span>DRAW · 38 MOVES</span></div><a class="watch-primary" href="#maxchessBroadcastDesk">WATCH THE FULL REPLAY <span>↓</span></a><a class="watch-secondary" href="https://worldchampionship.fide.com/" target="_blank" rel="noopener noreferrer">Official event website ↗</a></div>
+ </div>
+ <section class="mc-desk" id="maxchessBroadcastDesk" aria-labelledby="mcDeskTitle">
+  <header class="mc-desk-head"><div><small>MAXCHESS GAME REPLAY</small><h2 id="mcDeskTitle">Sindarov vs Gukesh</h2><p>Game 1 · Move-by-move board and notation</p></div><span class="mc-desk-status">COMPLETED GAME</span></header>
+  <div class="mc-desk-meta"><div class="mc-player"><strong>Javokhir Sindarov</strong><span>WHITE</span></div><div class="mc-versus">VS</div><div class="mc-player mc-player-black"><strong>Gukesh D</strong><span>BLACK</span></div><div class="mc-result">½ – ½</div><div class="mc-event-meta">FIDE World Championship 2026<br>24 November · 38 moves</div></div>
+  <div class="mc-desk-grid">
+   <div class="mc-board-panel"><div class="mc-panel-title">GAME BOARD</div><div id="gukeshGameBoard" class="mc-desk-board" role="img" aria-label="MaxChess chessboard showing Sindarov versus Gukesh, Game 1"></div><div class="mc-desk-controls" aria-label="Game replay controls"><button type="button" id="gukeshFirst" class="secondary" aria-label="First position">|◀ FIRST</button><button type="button" id="gukeshPrev" class="secondary" aria-label="Previous move">◀ PREV</button><button type="button" id="gukeshNext" aria-label="Next move">NEXT ▶</button><button type="button" id="gukeshLast" class="secondary" aria-label="Final position">LAST ▶|</button></div></div>
+   <div class="mc-desk-side"><div class="mc-desk-card mc-position-card"><div class="mc-desk-label">CURRENT POSITION</div><div class="mc-desk-current" id="gukeshPosition">Final position · 38...Kg8</div><small id="gukeshMoveCount">76 half-moves · Draw</small></div><div class="mc-desk-card"><div class="mc-notation-heading"><div class="mc-desk-label">GAME NOTATION</div><small>Select any move to jump to that position</small></div><div class="mc-desk-notation"><table><thead><tr><th>#</th><th>WHITE</th><th>BLACK</th></tr></thead><tbody id="gukeshNotation"></tbody></table></div></div></div>
+  </div>
+  <div class="mc-desk-note">This is the completed Game 1 replay. The board and notation show the published moves; live tournament games appear when a real broadcast feed is connected below.</div>
+ </section>
+ <div class="watch-footer"><span>MORE TOURNAMENTS</span><a href="#setup">Connect a live DGT tournament on MaxChess →</a><a href="https://www.youtube.com/@FIDE_chess" target="_blank" rel="noopener noreferrer">FIDE Chess on YouTube ↗</a></div>
+</section>
+<div class="control-heading"><span>LIVE TOURNAMENT CONTROL</span><p>Connect tournament boards and manage a live broadcast</p></div>
+<section class="hero">
+ <div class="kicker">FREE CHESS · TOURNAMENT COVERAGE</div>
+ <h1 id="pageTitle">MAXCHESS LIVE</h1>
+ <p id="eventDetails">Live boards · Player names · Move-by-move replay · Tournament coverage</p>
+</section>
+<div class="summary">
+ <div><div class="kicker">TOURNAMENT</div><strong id="eventName">Connect a DGT LiveChess Cloud tournament</strong><br><small id="roundName">Waiting for tournament feed</small></div>
+ <div style="text-align:right"><span id="airStatus" class="liveword">● NOT CONNECTED</span><br><span class="pill" id="updated">NO LIVE DATA</span></div>
+</div>
+<div class="layout">
+<section class="stage">
+ <div class="stagehead"><b>♟ FEATURED LIVE GAME</b><span id="boardMeta">BOARD — · ROUND —</span></div>
+ <div class="players">
+  <div class="player"><strong id="whiteName">White player</strong><small id="whiteDetail">White</small></div>
+  <div class="versus">VS</div>
+  <div class="player black"><strong id="blackName">Black player</strong><small id="blackDetail">Black</small></div>
+ </div>
+ <div id="dgtFallback" class="dgt-fallback"><iframe id="dgtViewer" title="Official DGT LiveChess Cloud viewer" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><p class="hint">MaxChess could not read the structured game feed, so this is the official DGT viewer fallback. If it does not appear here, use the Open DGT viewer button.</p></div>
+ <div id="boardZone" class="board-zone">
+  <div id="chessBoard" class="board" aria-label="Live chessboard"></div>
+  <div class="board-note">
+   <div class="info-card"><div class="info-label">GAME STATUS</div><div class="info-value" id="gameStatus">WAITING</div><div class="info-sub" id="gameResult">Connect a tournament feed</div></div>
+   <div class="info-card clock-card"><div class="info-label">CHESS CLOCKS</div><div class="clock-row"><span id="whiteClockName">WHITE</span><strong id="whiteClock">—</strong></div><div class="clock-row"><span id="blackClockName">BLACK</span><strong id="blackClock">—</strong></div><div class="info-sub" id="clockNote">Clock data is not included in this feed.</div></div>
+   <div class="info-card"><div class="info-label">LATEST MOVE</div><div class="info-value" id="lastMove">—</div><div class="info-sub" id="moveCount">0 moves recorded</div></div>
+   <div class="info-card moves-card"><div class="info-label">RECENT MOVES</div><div id="movesList" class="moves"><span class="hint">Moves will appear here.</span></div></div>
+   <div class="info-card"><div class="info-label">FEED UPDATE</div><div class="info-value" id="feedTime">—</div><div class="info-sub">MaxChess Live feed monitor</div></div>
+   <div class="info-card"><div class="info-label">SOURCE</div><div class="info-value" style="font-size:14px">DGT LIVECHESS</div><div class="info-sub">LiveChess Cloud game data</div></div>
+  </div>
+
+ <div class="broadcast-lower"><div class="lower-left"><span class="lower-kicker">MAXCHESS LIVE · SAMPLE COVERAGE</span><strong id="lowerPlayers">PLAYER A <i>vs</i> PLAYER B</strong><small id="lowerEvent">MAXCHESS INVITATIONAL · ROUND 1 · BOARD 1</small></div><div class="lower-right"><span class="lower-score">— : —</span><span class="lower-tag">DEMO FEED</span></div></div>
+ <div class="broadcast-ticker"><b>MAXCHESS</b><span id="tickerText">DEMO BROADCAST · SAMPLE MOVES AND CLOCKS · NOT A REAL TOURNAMENT</span><span class="ticker-end">LIVE STYLE · DEMO</span></div>
+ </div>
+</section>
+<aside class="side">
+ <h2>♜ TOURNAMENT BOARDS</h2>
+ <div class="sidebody">
+  <section class="score-panel"><div class="score-title">ROUND SCOREBOARD</div><div class="score-sub" id="scoreCaption">Standings from published round results</div><div id="scoreRows" class="score-rows"><span class="hint">Connect a tournament to calculate scores.</span></div></section>
+  <label for="roundSelect">Select round</label><select id="roundSelect" disabled><option>Connect a tournament first</option></select>
+  <p id="boardCount">Choose a round to see available boards.</p>
+  <div id="boardList" class="boards"><span class="hint">No tournament connected.</span></div>
+ </div>
+</aside>
+</div>
+
+<section class="setup" id="setup">
+ <h2>Connect a DGT tournament</h2>
+ <p class="hint">Paste the tournament viewer link created by DGT LiveChess Cloud. MaxChess will read the tournament, pairing and game feeds and draw its own board view. You do not need to paste a private DGT password.</p>
+ <p class="hint">Preview the broadcast style without real tournament data: <a href="tournament-broadcast.html?demo=1">Open the MaxChess sample broadcast</a>.</p>
+ <div class="steps">
+  <div class="step"><b>1 · Connect the boards</b><span>On a Windows, Mac or Linux tournament computer, run DGT LiveChess and connect the physical DGT e-Boards.</span></div>
+  <div class="step"><b>2 · Publish the games</b><span>In DGT LiveChess, start recording the selected boards and add the LiveChess Cloud exporter under Output.</span></div>
+  <div class="step"><b>3 · Share the viewer link</b><span>Copy the tournament URL from LiveChess Cloud and paste it below. A UUID copied from the link also works.</span></div>
+  <div class="step"><b>4 · Put it on YouTube</b><span>After MaxChess connects, copy the OBS link. Add it to OBS as a Browser source, set 1920 × 1080, and place it in your YouTube livestream scene.</span></div>
+ </div>
+ <label for="tournamentLink">DGT LiveChess Cloud tournament link or ID</label>
+ <input id="tournamentLink" type="url" placeholder="https://view.livechesscloud.com/#your-tournament-id">
+ <div class="controls">
+  <button id="connectBtn">Connect tournament</button>
+  <button class="secondary" id="refreshBtn" disabled>Refresh now</button>
+  <button class="secondary" id="copyObsBtn" disabled>Copy YouTube / OBS link</button>
+  <button class="ghost" id="openDgtBtn" disabled>Open DGT viewer</button>
+ </div>
+ <div class="broadcast-tools"><label for="cycleSeconds">OBS board rotation<select id="cycleSeconds"><option value="0">Off — selected board only</option><option value="15">Every 15 seconds</option><option value="30" selected>Every 30 seconds</option><option value="60">Every 60 seconds</option></select></label></div>
+ <div id="connectionStatus" class="status" role="status" aria-live="polite"></div>
+ <p class="hint">MaxChess reads the public JSON feed from LiveChess Cloud. This is a community-observed feed format rather than a published DGT developer API. If DGT changes the feed or blocks browser requests, the connection will show an error instead of pretending to be live.</p>
+</section>
+<div class="footer">MAXCHESS · FREE TO PLAY · Independent tournament display. DGT, LiveChess Cloud, FIDE, US Chess and YouTube are respective third-party names and services; MaxChess is not affiliated with or endorsed by them.</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var params=new URLSearchParams(location.search);
+var obsMode=params.get('mode')==='obs';
+if(obsMode)document.body.classList.add('obs');
+var POOL='https://1.pool.livechesscloud.com/get/';
+var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var demoClockSeconds={white:582,black:535};var demoClockTimer=null;var demoReplayTimer=null;var demoMoveIndex=0;
+var state={id:'',tournament:null,round:0,index:null,board:0,game:null,pairing:null,pollTimer:null,refreshTimer:null,cycleTimer:null,loading:false,gameToken:0,demo:false,engineOk:typeof window.Chess==='function',lastUpdate:null,orientation:'white',cycleSeconds:30};
+var pieces={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+function say(message){$('connectionStatus').textContent=message}
+function safeName(p){if(!p)return'Unknown player';var parts=[p.fname,p.mname,p.lname].filter(function(x){return typeof x==='string'&&x.trim()});return parts.join(' ')||'Unknown player'}
+function resultText(r){if(r==='WHITEWIN')return'1–0';if(r==='BLACKWIN')return'0–1';if(r==='DRAW')return'½–½';return'In progress'}
+function moveSan(raw){return String(raw||'').trim().split(/\s+/)[0]||''}
+function parseTournamentId(raw){
+ var value=String(raw||'').trim();
+ if(UUID.test(value))return value.toLowerCase();
+ try{
+  var u=new URL(value);
+  if(u.protocol!=='https:'||!(u.hostname==='view.livechesscloud.com'||u.hostname==='livechesscloud.com'||u.hostname==='www.livechesscloud.com'))return'';
+  var candidates=[u.hash.replace(/^#/,'').split(/[/?&]/)[0],u.searchParams.get('id'),u.pathname.split('/').filter(Boolean).pop()];
+  for(var i=0;i<candidates.length;i++){if(candidates[i]&&UUID.test(candidates[i]))return candidates[i].toLowerCase()}
+ }catch(e){}
+ return'';
+}
+async function getJson(url){
+ var response=await fetch(url,{method:'GET',cache:'no-store',mode:'cors',credentials:'omit'});
+ if(!response.ok)throw new Error('LiveChess Cloud returned HTTP '+response.status);
+ return await response.json();
+}
+function apiUrl(path){return POOL+encodeURIComponent(state.id)+'/'+path}
+function formatTime(){return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function setConnected(on){
+ $('refreshBtn').disabled=!on;$('copyObsBtn').disabled=!on;$('openDgtBtn').disabled=!on;
+ $('roundSelect').disabled=!on;
+ document.body.classList.toggle('feed-connected',!!on);
+}
+function updateHeader(){
+ var t=state.tournament||{};
+ var name=t.name||'MaxChess Tournament';
+ $('pageTitle').textContent=name.toUpperCase();
+ $('eventName').textContent=name;
+ $('eventDetails').textContent=[t.location,t.country,t.timecontrol].filter(Boolean).join(' · ')||'Live boards · Player names · Move-by-move replay';
+ $('roundName').textContent=state.round?'Round '+state.round+' · '+(state.index&&state.index.date||'Tournament games'):'Waiting for round data';
+}
+function drawBoard(position){
+ var board=$('chessBoard');board.textContent='';
+ var valid=Array.isArray(position)&&position.length===8;
+ var rows=valid?position:null;
+ for(var r=0;r<8;r++){
+  for(var c=0;c<8;c++){
+   var square=document.createElement('div');square.className='square '+(((r+c)%2===0)?'light':'dark');
+   var rank=8-r,file=String.fromCharCode(97+c);
+   if(c===0){var coord=document.createElement('span');coord.className='coord';coord.textContent=rank;square.appendChild(coord)}
+   var pc=valid?rows[r][c]:null;
+   if(pc){var glyph=document.createElement('span');glyph.className='piece';glyph.textContent=(pieces[pc.color]||{})[pc.type]||'';square.appendChild(glyph)}
+   if(r===7){var fileLabel=document.createElement('span');fileLabel.className='coord';fileLabel.style.left='auto';fileLabel.style.top='auto';fileLabel.style.right='3px';fileLabel.style.bottom='2px';fileLabel.textContent=file;square.appendChild(fileLabel)}
+   square.title=file+rank;
+   board.appendChild(square);
+  }
+ }
+}
+function setStartingBoard(){drawBoard(null)}
+function renderScoreboard(){
+ var rows=$('scoreRows');if(!rows)return;rows.textContent='';
+ var pairs=state.index&&Array.isArray(state.index.pairings)?state.index.pairings:[];
+ var scores={};
+ function addPlayer(p,points){var n=safeName(p);if(!scores[n])scores[n]=0;scores[n]+=points}
+ pairs.forEach(function(p){var r=p&&p.result;if(r==='WHITEWIN'){addPlayer(p.white,1);addPlayer(p.black,0)}else if(r==='BLACKWIN'){addPlayer(p.white,0);addPlayer(p.black,1)}else if(r==='DRAW'){addPlayer(p.white,.5);addPlayer(p.black,.5)}else{addPlayer(p.white,0);addPlayer(p.black,0)}});
+ var sorted=Object.keys(scores).map(function(n){return{name:n,points:scores[n]}}).sort(function(a,b){return b.points-a.points||a.name.localeCompare(b.name)});
+ $('scoreCaption').textContent='Round '+(state.round||1)+' · points from published results only';
+ if(!sorted.length){var empty=document.createElement('span');empty.className='hint';empty.textContent='No player results published yet.';rows.appendChild(empty);return}
+ sorted.forEach(function(p,i){var row=document.createElement('div');row.className='score-row';var rank=document.createElement('span');rank.className='rank';rank.textContent=String(i+1);var name=document.createElement('span');name.className='score-name';name.textContent=p.name;var pts=document.createElement('span');pts.className='points';pts.textContent=p.points.toFixed(p.points%1?1:0)+' pts';row.appendChild(rank);row.appendChild(name);row.appendChild(pts);rows.appendChild(row)});
+}
+function formatClock(seconds){var s=Math.max(0,seconds|0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function renderClocks(data){
+ var w=$('whiteClock'),b=$('blackClock');if(!w||!b)return;
+ if(state.demo){w.textContent=formatClock(demoClockSeconds.white);b.textContent=formatClock(demoClockSeconds.black);$('whiteClockName').textContent=safeName(state.pairing&&state.pairing.white).toUpperCase();$('blackClockName').textContent=safeName(state.pairing&&state.pairing.black).toUpperCase();$('clockNote').textContent='Sample countdown · demo only';return}
+ var wc=data&&(data.whiteClock||data.white_clock||data.clockWhite),bc=data&&(data.blackClock||data.black_clock||data.clockBlack);
+ w.textContent=typeof wc==='string'||typeof wc==='number'?String(wc):'—';b.textContent=typeof bc==='string'||typeof bc==='number'?String(bc):'—';
+ $('whiteClockName').textContent='WHITE';$('blackClockName').textContent='BLACK';$('clockNote').textContent=(wc!=null||bc!=null)?'Clock values supplied by feed':'DGT clock values are not present in the public game feed';
+}
+function renderMoves(moves){
+ var list=$('movesList');list.textContent='';
+ var arr=Array.isArray(moves)?moves.map(moveSan).filter(Boolean):[];
+ if(!arr.length){var empty=document.createElement('span');empty.className='hint';empty.textContent='No moves recorded yet.';list.appendChild(empty);return}
+ var start=Math.max(0,arr.length-16);
+ for(var i=start;i<arr.length;i++){
+  if(i%2===0){var num=document.createElement('span');num.className='move';num.textContent=Math.floor(i/2)+1+'.';list.appendChild(num)}
+  var el=document.createElement('span');el.className='move'+(i===arr.length-1?' latest':'');el.textContent=arr[i];list.appendChild(el)
+ }
+}
+function renderGame(data){
+ state.game=data||null;
+ var pairing=state.pairing||{};
+ $('whiteName').textContent=safeName(pairing.white);
+ $('blackName').textContent=safeName(pairing.black);
+ $('whiteDetail').textContent=pairing.white&&pairing.white.title||'White';
+ $('blackDetail').textContent=pairing.black&&pairing.black.title||'Black';
+ var moves=data&&Array.isArray(data.moves)?data.moves:[];
+ var tokens=moves.map(moveSan).filter(Boolean);
+ var live=!!((data&&data.live)||(pairing&&pairing.live));
+ $('gameStatus').textContent=live?'LIVE':(data&&data.result&&data.result!=='*'?'FINISHED':'WAITING');
+ $('gameResult').textContent=resultText(data&&data.result||pairing.result);
+ $('lastMove').textContent=tokens.length?tokens[tokens.length-1]:'—';
+ $('moveCount').textContent=tokens.length+' half-moves recorded';
+ $('boardMeta').textContent='BOARD '+(state.board||'—')+' · ROUND '+(state.round||'—');
+ if(state.demo){$('lowerPlayers').textContent=safeName(pairing.white)+'  vs  '+safeName(pairing.black);$('lowerEvent').textContent='MAXCHESS INVITATIONAL · ROUND '+state.round+' · BOARD '+state.board;$('tickerText').textContent='SAMPLE GAME · '+tokens.length+' HALF-MOVES PLAYED · SIMULATED CLOCKS · NOT A REAL TOURNAMENT'}else{$('lowerPlayers').textContent=safeName(pairing.white)+'  vs  '+safeName(pairing.black);$('lowerEvent').textContent=(state.tournament&&state.tournament.name||'TOURNAMENT')+' · ROUND '+state.round+' · BOARD '+state.board;$('tickerText').textContent='OFFICIAL FEED DATA · '+tokens.length+' HALF-MOVES RECEIVED · LAST UPDATE '+(state.lastUpdate||'—')}
+ $('airStatus').textContent=live?'● LIVE FEED':'● FEED CONNECTED';
+ $('airStatus').style.color=live?'var(--red)':'var(--green)';
+ $('updated').textContent=live?'LIVE':'CONNECTED';
+ $('feedTime').textContent=state.lastUpdate||'—';
+ renderMoves(moves);
+ var canBuild=state.engineOk&&!(data&&data.chess960&&data.chess960!==518);
+ if(canBuild){
+  try{
+   var chess=new window.Chess();
+   for(var i=0;i<tokens.length;i++){
+    var applied=chess.move(tokens[i],{sloppy:true});
+    if(!applied)throw new Error('Could not replay move '+tokens[i]);
+   }
+   drawBoard(chess.board());
+  }catch(err){setStartingBoard();$('gameResult').textContent='Move replay paused: '+err.message}
+ }else{
+  setStartingBoard();
+  if(!state.engineOk)$('gameResult').textContent='Chess position library did not load; move list is still available.';
+  else if(data&&data.chess960&&data.chess960!==518)$('gameResult').textContent='Chess960 game: move feed connected; this board renderer is standard-chess only.';
+ }
+}
+function renderBoardList(){
+ var list=$('boardList');list.textContent='';
+ var pairs=state.index&&Array.isArray(state.index.pairings)?state.index.pairings:[];
+ $('boardCount').textContent=pairs.length+' pairing'+(pairs.length===1?'':'s')+' in round '+state.round;
+ if(!pairs.length){var none=document.createElement('span');none.className='hint';none.textContent='No pairings were published for this round.';list.appendChild(none);return}
+ pairs.forEach(function(p,i){
+  var btn=document.createElement('button');btn.type='button';btn.className='board-choice'+(state.board===i+1?' active':'');
+  var names=document.createElement('span');names.className='names';names.textContent=safeName(p.white)+' vs '+safeName(p.black);
+  var num=document.createElement('span');num.className='num';num.textContent='B'+(i+1)+(p.live?' · LIVE':'');
+  btn.appendChild(names);btn.appendChild(num);btn.addEventListener('click',function(){selectBoard(i+1)});
+  list.appendChild(btn);
+ });
+}
+async function fetchRound(round){
+ state.gameToken++;state.loading=false;clearTimeout(state.pollTimer);state.round=Number(round)||1;state.game=null;
+ $('roundName').textContent='Loading round '+state.round+'…';
+ say('Loading round '+state.round+' pairings…');
+ var index=await getJson(apiUrl('round-'+state.round+'/index.json'));
+ if(!index||!Array.isArray(index.pairings))throw new Error('The round feed did not contain pairings.');
+ state.index=index;
+ var opts=$('roundSelect');opts.textContent='';
+ (state.tournament.rounds||[]).forEach(function(r,i){
+  if(r&&(Number(r.count)>0||Number(r.live)>0||i+1===state.round)){
+   var o=document.createElement('option');o.value=String(i+1);o.textContent='Round '+(i+1)+(Number(r.live)>0?' · LIVE':'');opts.appendChild(o)
+  }
+ });
+ opts.value=String(state.round);renderBoardList();updateHeader();
+ var requested=Number(params.get('board'))||0;
+ var firstLive=index.pairings.findIndex(function(p){return p&&p.live});
+ var chosen=(requested>0&&requested<=index.pairings.length)?requested:(firstLive>=0?firstLive+1:(index.pairings.length?1:0));
+ if(chosen)await selectBoard(chosen);else{state.board=0;renderGame(null);say('No games are listed in this round.')}
+ startBoardCycle();
+}
+async function selectBoard(number){
+ state.gameToken++;state.loading=false;state.board=number;state.pairing=state.index&&state.index.pairings[number-1]||null;
+ renderBoardList();
+ if(!state.pairing)return;
+ if(state.demo){
+  state.lastUpdate='DEMO';
+  var demoGame=demoGames[number-1]||demoGames[0];
+  demoMoveIndex=demoGame.moves.length;
+  renderGame(Object.assign({},demoGame,{moves:demoGame.moves}));
+  $('gameStatus').textContent='DEMO PREVIEW';
+  $('gameResult').textContent='Sample game only · no real DGT data';
+  $('airStatus').textContent='● DEMO PREVIEW';$('airStatus').style.color='var(--blue)';
+  $('updated').textContent='DEMO';$('feedTime').textContent='SAMPLE FEED';
+  say('Demo preview only — no DGT board or tournament is connected.');
+  return;
+ }
+ renderGame({moves:[],live:!!state.pairing.live,result:state.pairing.result});
+ await pollGame();
+}
+async function pollGame(){
+ if(!state.id||!state.round||!state.board||state.loading)return;
+ var token=state.gameToken,round=state.round,board=state.board;
+ state.loading=true;
+ try{
+  var data=await getJson(apiUrl('round-'+round+'/game-'+board+'.json?poll'));
+  if(token!==state.gameToken)return;
+  if(!data||!Array.isArray(data.moves))throw new Error('Game feed did not include a move list.');
+  state.lastUpdate=formatTime();renderGame(data);say('Connected · last update '+state.lastUpdate);
+ }catch(e){
+  if(token===state.gameToken){say('Feed temporarily unavailable: '+e.message+' · retrying');$('airStatus').textContent='● RECONNECTING';$('airStatus').style.color='var(--red)';}
+ }finally{
+  if(token===state.gameToken){
+   state.loading=false;clearTimeout(state.pollTimer);state.pollTimer=setTimeout(pollGame,3000);
+  }
+ }
+}
+async function connect(raw){
+ var id=parseTournamentId(raw);
+ state.cycleSeconds=params.has('cycle')?Math.max(0,Math.min(300,Number(params.get('cycle'))||0)):(Number($('cycleSeconds').value)||0);
+ if(!id){say('That link could not be read. Paste the HTTPS view.livechesscloud.com/#… URL or the tournament ID.');return}
+ clearTimeout(state.pollTimer);clearInterval(state.refreshTimer);
+ state.gameToken++;state.loading=false;state.demo=false;state.id=id;state.board=0;state.round=0;state.index=null;state.tournament=null;state.game=null;
+ $('dgtFallback').style.display='none';$('boardZone').style.display='grid';
+ say('Connecting to DGT LiveChess Cloud…');$('airStatus').textContent='● CONNECTING';$('airStatus').style.color='var(--gold)';
+ try{
+  var tournament=await getJson(apiUrl('tournament.json'));
+  if(!tournament||!Array.isArray(tournament.rounds))throw new Error('Tournament details were not returned.');
+  state.tournament=tournament;localStorage.setItem('maxchess-livechess-id',id);
+  $('tournamentLink').value='https://view.livechesscloud.com/#'+id;
+  setConnected(true);updateHeader();
+  var roundRows=tournament.rounds||[];
+  var rounds=roundRows.map(function(r,i){return{round:i+1,live:Number(r&&r.live)||0,count:Number(r&&r.count)||0}}).filter(function(r){return r.count>0||r.live>0});
+  var preferred=Number(params.get('round'))||0;
+  var liveRound=rounds.filter(function(r){return r.live>0}).pop();
+  var latest=rounds.length?rounds[rounds.length-1]:{round:1};
+  var selected=preferred|| (liveRound?liveRound.round:latest.round);
+  await fetchRound(selected);
+  say('Tournament connected · MaxChess is reading the LiveChess Cloud feed.');
+  state.refreshTimer=setInterval(async function(){
+   if(document.hidden||!state.id)return;
+   try{
+    var fresh=await getJson(apiUrl('round-'+state.round+'/index.json'));
+    if(fresh&&Array.isArray(fresh.pairings)){
+     state.index=fresh;renderBoardList();renderScoreboard();
+     if(state.board&&fresh.pairings[state.board-1])state.pairing=fresh.pairings[state.board-1];
+    }
+   }catch(e){}
+  },12000);
+ }catch(e){
+  setConnected(false);$('copyObsBtn').disabled=false;$('openDgtBtn').disabled=false;
+  $('dgtViewer').src='https://view.livechesscloud.com/#'+id;
+  $('dgtFallback').style.display='block';$('boardZone').style.display='none';
+  say('MaxChess game feed could not be read: '+e.message+'. Showing the official DGT viewer backup; you can also open it separately.');
+  $('airStatus').textContent='● DGT VIEWER BACKUP';$('airStatus').style.color='var(--gold)';
+ }
+}
+function startBoardCycle(){
+ clearInterval(state.cycleTimer);
+ if(!state.cycleSeconds||state.demo||!state.index)return;
+ var pairs=state.index.pairings||[];
+ var live=pairs.map(function(p,i){return p&&p.live?i+1:0}).filter(Boolean);
+ var sequence=live.length?live:pairs.map(function(p,i){return p?i+1:0}).filter(Boolean);
+ if(sequence.length<2)return;
+ state.cycleTimer=setInterval(function(){var at=sequence.indexOf(state.board);var next=sequence[(at+1+sequence.length)%sequence.length];selectBoard(next)},state.cycleSeconds*1000);
+}
+function makeObsUrl(){
+ if(!state.id)return'';
+ var u=new URL(location.href);u.search='';u.searchParams.set('mode','obs');u.searchParams.set('tournament',state.id);
+ if(state.round)u.searchParams.set('round',String(state.round));
+ if(state.board)u.searchParams.set('board',String(state.board));
+ if(state.cycleSeconds)u.searchParams.set('cycle',String(state.cycleSeconds));
+ return u.toString();
+}
+$('cycleSeconds').addEventListener('change',function(){state.cycleSeconds=Number(this.value)||0;startBoardCycle()});
+$('connectBtn').addEventListener('click',function(){state.cycleSeconds=Number($('cycleSeconds').value)||0;connect($('tournamentLink').value)});
+$('refreshBtn').addEventListener('click',function(){if(state.id)connect(state.id)});
+$('roundSelect').addEventListener('change',function(){fetchRound(Number(this.value)).catch(function(e){say('Could not load round: '+e.message)})});
+$('copyObsBtn').addEventListener('click',async function(){
+ var url=makeObsUrl();
+ try{await navigator.clipboard.writeText(url);say('YouTube / OBS browser-source link copied. Use it in OBS as a Browser source at 1920 × 1080.')}
+ catch(e){say('Copy was blocked by this browser. OBS link: '+url)}
+});
+$('openDgtBtn').addEventListener('click',function(){if(state.id)window.open('https://view.livechesscloud.com/#'+state.id,'_blank','noopener')});
+$('tournamentLink').addEventListener('keydown',function(e){if(e.key==='Enter')connect(this.value)});
+var demoGames=[
+ {live:false,serialNr:'DEMO-01',firstMove:0,chess960:518,result:'*',moves:['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7']},
+ {live:false,serialNr:'DEMO-02',firstMove:0,chess960:518,result:'*',moves:['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7','e3','O-O']}
+];
+function startDemo(){
+ state.demo=true;state.tournament={name:'MAXCHESS INVITATIONAL — DEMO',location:'MaxChess Demo Arena',country:'USA',timecontrol:'10+5',rounds:[{count:2,live:0}]};
+ state.round=1;state.index={date:'Demo round',pairings:[
+  {white:{fname:'MaxChess Player A',title:'DEMO'},black:{fname:'MaxChess Player B',title:'DEMO'},result:'*',live:false},
+  {white:{fname:'MaxChess Player C',title:'DEMO'},black:{fname:'MaxChess Player D',title:'DEMO'},result:'DRAW',live:false}
+ ]};
+ $('tournamentLink').value='';$('roundSelect').textContent='';renderScoreboard();
+ if(demoClockTimer)clearInterval(demoClockTimer);if(demoReplayTimer)clearInterval(demoReplayTimer);demoMoveIndex=0;demoClockSeconds={white:582,black:535};demoClockTimer=setInterval(function(){var side=demoMoveIndex%2===0?'white':'black';if(demoClockSeconds[side]>0)demoClockSeconds[side]--;renderClocks(null)},1000);demoReplayTimer=setInterval(function(){var game=demoGames[state.board-1]||demoGames[0];if(demoMoveIndex>=game.moves.length){demoMoveIndex=0;demoClockSeconds={white:582,black:535}}if(demoMoveIndex<game.moves.length){demoMoveIndex++;renderGame(Object.assign({},game,{moves:game.moves.slice(0,demoMoveIndex)}));$('gameStatus').textContent='DEMO PREVIEW';$('gameResult').textContent='Simulated replay · sample only';$('airStatus').textContent='● DEMO PREVIEW';$('updated').textContent='DEMO';$('feedTime').textContent='SAMPLE FEED'}},3200);
+ var option=document.createElement('option');option.value='1';option.textContent='Round 1 · DEMO';$('roundSelect').appendChild(option);
+ setConnected(true);$('refreshBtn').disabled=true;$('copyObsBtn').disabled=true;$('openDgtBtn').disabled=true;
+ updateHeader();$('roundName').textContent='Round 1 · DEMO PREVIEW';
+ $('airStatus').textContent='● DEMO PREVIEW';$('airStatus').style.color='var(--blue)';
+ $('updated').textContent='DEMO';renderBoardList();selectBoard(1);
+}
+var initial=params.get('tournament')||'';
+if(params.get('demo')==='1'){startDemo()}
+else{
+ if(!initial){try{initial=localStorage.getItem('maxchess-livechess-id')||''}catch(e){}}
+ if(initial){$('tournamentLink').value=initial;connect(initial)}
+ else{setStartingBoard();setConnected(false)}
+}
+window.addEventListener('beforeunload',function(){if(demoClockTimer)clearInterval(demoClockTimer);if(demoReplayTimer)clearInterval(demoReplayTimer);clearTimeout(state.pollTimer);clearInterval(state.refreshTimer);clearInterval(state.cycleTimer)});
+})();
+</script>
+
+<script>
+(function(){
+ 'use strict';
+ var boardEl=document.getElementById('gukeshGameBoard');
+ if(!boardEl)return;
+ var moves=['e4','e5','Nf3','Nc6','Bb5','Nf6','O-O','Nxe4','d4','Nd6','Bxc6','dxc6','dxe5','Nf5','Qxd8+','Kxd8','Rd1+','Ke8','Nc3','Ne7','h3','Ng6','Be3','Be7','Ne4','Bd7','c4','a5','Rd2','a4','Rad1','Be6','b3','Bb4','Re2','h6','Ng3','c5','Nh5','Rg8','g4','Ke7','Ne1','axb3','axb3','Nxe5','f4','g6','Ng3','Nc6','f5','gxf5','Nxf5+','Kf6','Rf2','Rgd8','Nd3','Bxf5','Rxf5+','Kg7','Rh5','Bc3','Bxh6+','Kg8','Rg5+','Kh7','Rh5','Kg8','Rg5+','Kh7','Rh5','Kg8','Rg5+','Kh7','Rh5','Kg8'];
+ var chess=typeof window.Chess==='function'?new window.Chess():null;
+ var positions=[],ply=0;
+ var glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+ var san=[];
+ if(chess){
+  positions.push(chess.fen());
+  for(var i=0;i<moves.length;i++){
+   var move=chess.move(moves[i]);
+   if(!move)break;
+   san.push(move.san);
+   positions.push(chess.fen());
+  }
+ }
+ function draw(){
+  if(!chess||!positions.length){boardEl.textContent='Chessboard library unavailable';return}
+  chess.load(positions[ply]);
+  var matrix=chess.board();boardEl.textContent='';
+  for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+   var sq=document.createElement('div');sq.className='mc-desk-square '+(((r+c)%2===0)?'light':'dark');
+   var rank=8-r,file=String.fromCharCode(97+c);
+   if(c===0){var co=document.createElement('span');co.className='coord';co.textContent=rank;sq.appendChild(co)}
+   var p=matrix[r][c];
+   if(p){var piece=document.createElement('span');piece.textContent=(glyph[p.color]||{})[p.type]||'';sq.appendChild(piece)}
+   if(r===7){var fc=document.createElement('span');fc.className='coord';fc.style.cssText='left:auto;top:auto;right:3px;bottom:2px';fc.textContent=file;sq.appendChild(fc)}
+   boardEl.appendChild(sq);
+  }
+  var text=ply===0?'Starting position':(Math.ceil(ply/2)+(ply%2?' . ':'...')+san[ply-1]);
+  document.getElementById('gukeshPosition').textContent=ply===san.length?'Final position · 38...Kg8':text;
+  document.getElementById('gukeshMoveCount').textContent=ply+' / '+san.length+' half-moves · Draw';
+  document.getElementById('gukeshPrev').disabled=ply===0;
+  document.getElementById('gukeshFirst').disabled=ply===0;
+  document.getElementById('gukeshNext').disabled=ply===san.length;
+  document.getElementById('gukeshLast').disabled=ply===san.length;
+  var active=document.querySelector('#gukeshNotation button[data-ply="'+ply+'"]');
+  document.querySelectorAll('#gukeshNotation button').forEach(function(b){b.classList.toggle('active',b===active)});
+ }
+ function go(n){ply=Math.max(0,Math.min(san.length,n));draw()}
+ var tbody=document.getElementById('gukeshNotation');
+ for(var j=0;j<san.length;j+=2){
+  var tr=document.createElement('tr'),num=document.createElement('td'),w=document.createElement('td'),b=document.createElement('td');
+  num.textContent=String(Math.floor(j/2)+1);
+  var wb=document.createElement('button');wb.type='button';wb.textContent=san[j]||'';wb.dataset.ply=String(j+1);wb.addEventListener('click',function(){go(Number(this.dataset.ply))});w.appendChild(wb);
+  if(san[j+1]){var bb=document.createElement('button');bb.type='button';bb.textContent=san[j+1];bb.dataset.ply=String(j+2);bb.addEventListener('click',function(){go(Number(this.dataset.ply))});b.appendChild(bb)}
+  tr.appendChild(num);tr.appendChild(w);tr.appendChild(b);tbody.appendChild(tr);
+ }
+ document.getElementById('gukeshFirst').addEventListener('click',function(){go(0)});
+ document.getElementById('gukeshPrev').addEventListener('click',function(){go(ply-1)});
+ document.getElementById('gukeshNext').addEventListener('click',function(){go(ply+1)});
+ document.getElementById('gukeshLast').addEventListener('click',function(){go(san.length)});
+ if(san.length!==76){document.getElementById('gukeshMoveCount').textContent='Replay loaded '+san.length+' of 76 half-moves';}
+ go(san.length);
+})();
+</script>
+
+<style id="maxchess-watch-board-size-fix">
+/* Large, readable replay board — especially on iPad and phones */
+.mc-desk-grid{grid-template-columns:minmax(0,1fr) minmax(250px,.72fr)!important;gap:22px!important}
+.mc-board-panel{min-width:0!important}
+.mc-desk-board{width:min(100%,900px)!important;max-width:900px!important;margin:0 auto!important}
+.mc-desk-square{font-size:clamp(34px,7.8vw,104px)!important}
+.mc-desk-square span{font-size:inherit!important}
+@media(max-width:760px){.mc-desk-grid{grid-template-columns:1fr!important;padding:12px!important}.mc-desk-board{width:min(100%,min(94vw,760px))!important;max-width:760px!important}.mc-desk-square{font-size:clamp(32px,10vw,82px)!important}.mc-desk-notation{max-height:260px!important}}
+@media(min-width:761px) and (max-width:1050px){.mc-desk-grid{grid-template-columns:minmax(0,1fr) minmax(210px,.7fr)!important}.mc-desk-board{max-width:760px!important}}
+</style>
+</body>
+</html>

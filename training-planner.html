@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16"><title>MaxChess Daily Training Planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#203956,#080d16 68%);color:#f5f7fb;font:16px/1.55 system-ui,sans-serif}
+main{width:min(980px,94vw);margin:auto;padding:22px 0 56px}a{color:#f4c95d;text-decoration:none}h1{font-size:clamp(2.2rem,7vw,4rem);line-height:1.03;color:#f4c95d;margin:.2em 0}.muted{color:#b9c5d6}
+.hero,.panel,.mission{border:1px solid #405571;border-radius:18px;background:linear-gradient(145deg,#203651,#111d2e 58%,#0a1320);padding:20px;margin:14px 0;box-shadow:0 16px 35px #0006}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.metric{background:#081321;border:1px solid #405571;border-radius:14px;padding:14px}.metric b{display:block;font-size:2rem;color:#f4c95d}
+.mission{margin:0;padding:16px}.mission label{display:flex;gap:12px;align-items:flex-start;font-weight:800}.mission input{width:22px;height:22px;accent-color:#e8c765;flex:0 0 auto}
+button,select{font:inherit;border-radius:10px;padding:11px 15px;border:1px solid #6e5c30;background:#f4c95d;color:#15120b;font-weight:850;cursor:pointer;margin:5px 6px 0 0}
+button.secondary{background:#263b54;border-color:#536b86;color:white}
+select{background:#081321;color:white;border-color:#506781}
+.timer{text-align:center;font-size:clamp(3rem,12vw,5.5rem);font-weight:900;color:#f4c95d;font-variant-numeric:tabular-nums;line-height:1.1;margin:18px 0}
+.status{min-height:1.5em;color:#72caff}.progress{height:12px;border-radius:20px;background:#081321;overflow:hidden;margin:12px 0}.progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#e2b84f,#ffe28a);transition:width .2s}
+
+.lesson-card{background:#081321;border:1px solid #405571;border-radius:14px;padding:16px;min-width:0}
+.lesson-kicker{font-size:11px;letter-spacing:.12em;font-weight:900;color:#f4c95d}
+.lesson-card h3{margin:6px 0;color:#fff;font-size:1.15rem}
+.lesson-card p{margin:8px 0}
+.lesson-example{background:#13263b;border-left:3px solid #f4c95d;border-radius:8px;padding:11px;margin:12px 0}
+.lesson-board{overflow-x:auto;background:#07101b;border:1px solid #405571;border-radius:10px;padding:10px;margin:10px 0;white-space:pre;font:700 clamp(.75rem,2.8vw,.95rem)/1.35 ui-monospace,SFMono-Regular,Consolas,monospace}
+.lesson-quiz{margin-top:12px}
+.lesson-choices{display:grid;gap:8px}
+.lesson-choices button{width:100%;margin:0;text-align:left;min-height:44px}
+.lesson-choices button[aria-pressed="true"]{border-color:#f4c95d;box-shadow:0 0 0 2px #f4c95d33}
+.lesson-feedback{min-height:1.5em;margin:10px 0 0;font-weight:750}
+.lesson-feedback.is-correct{color:#8be3a4}
+.lesson-feedback.is-try-again{color:#ffd27a}
+
+/* Lesson 9 interactive decoy board */
+.decoy-trainer{margin:14px 0;padding:14px;border:1px solid #536b86;border-radius:12px;background:#0b1725}
+.decoy-trainer-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#f4c95d;font-weight:850}
+.decoy-board{width:min(100%,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border:3px solid #d6b45a;border-radius:8px;overflow:hidden;margin:12px auto;touch-action:manipulation}
+.decoy-square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;margin:0;border:0;border-radius:0;font-size:clamp(1.45rem,8vw,3rem);line-height:1;cursor:pointer}
+.decoy-square.light{background:#e8d9b5;color:#18202a}.decoy-square.dark{background:#718b68;color:#101a12}
+.decoy-square .piece-white{color:#fffdf4;text-shadow:0 1px 2px #18202a,1px 0 1px #18202a,-1px 0 1px #18202a}
+.decoy-square .piece-black{color:#17202a;text-shadow:0 1px 1px #fff8}
+.decoy-square.is-selected{box-shadow:inset 0 0 0 4px #f4c95d;z-index:1}
+.decoy-square.is-target:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#f4c95d99;pointer-events:none}
+.decoy-square.is-capture:after{content:"";position:absolute;inset:4px;border:4px solid #f4c95dcc;border-radius:50%;pointer-events:none}
+.decoy-square:focus-visible{outline:4px solid #ffdf78;outline-offset:-4px;z-index:2}
+.decoy-coord{position:absolute;left:3px;bottom:1px;font:700 9px/1 system-ui,sans-serif;opacity:.7}
+.decoy-controls{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.decoy-controls button{margin:0;min-height:44px}
+.decoy-moves{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.decoy-moves button{margin:0;padding:7px 9px;background:#263b54;color:#fff;border-color:#536b86}
+.decoy-moves button.is-current{background:#f4c95d;color:#15120b;border-color:#f4c95d}
+.decoy-explanation{min-height:3.2em;padding:10px;border-left:3px solid #f4c95d;background:#13263b;border-radius:7px}
+.decoy-status{min-height:1.5em;color:#8bd7ff}
+@media(max-width:600px){.decoy-trainer{padding:9px}.decoy-square{font-size:clamp(1.35rem,9vw,2.7rem)}}
+@media(max-width:600px){.hero,.panel{padding:15px}.mission{padding:13px}button{min-height:44px}}
+
+/* Responsive health-check guardrails: prevent intrinsic content from widening tablet layouts. */
+html, body { max-width:100%; min-width:0; }
+main { width:min(980px, calc(100% - 32px)); min-width:0; }
+.grid { min-width:0; grid-template-columns:repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.grid > * { min-width:0; max-width:100%; }
+.lesson-card, .metric, .mission, .lesson-example, .lesson-quiz, .lesson-choices, .decoy-trainer {
+  min-width:0; max-width:100%;
+}
+.lesson-card p, .lesson-example, .lesson-feedback, .decoy-explanation {
+  overflow-wrap:anywhere;
+}
+.lesson-board { max-width:100%; box-sizing:border-box; overflow-x:auto; }
+.decoy-board { max-width:100%; }
+.decoy-trainer-head > * { min-width:0; overflow-wrap:anywhere; }
+.decoy-controls > button, .decoy-moves > button { max-width:100%; white-space:normal; }
+
+.lesson-example code { max-width:100%; white-space:normal; overflow-wrap:anywhere; word-break:break-word; }
+</style>
+</head>
+<body><main>
+<nav><a href="./">← Back to MaxChess</a> · <a href="notation-sheet-session.html">♛ MaxChess Notation Studio</a> · <a href="./homepage-designs.html">Homepage designs</a></nav>
+<header class="hero"><div class="muted">FREE DAILY CHESS PRACTICE</div><h1>♛ Daily Training Planner</h1><p class="muted">A simple plan to help you improve a little every day. Your checklist and streak stay on this device; no private details are collected.</p></header>
+<section class="grid">
+<div class="metric"><b id="streak">0</b><span>Day streak 🔥</span></div>
+<div class="metric"><b id="done">0 / 4</b><span>Today's missions</span></div>
+<div class="metric"><b id="minutes">0</b><span>Minutes trained today</span></div>
+</section>
+<section class="panel"><h2>Today's missions</h2><p class="muted" id="today"></p>
+<div class="grid">
+<article class="mission"><label><input type="checkbox" data-mission="puzzles"><span>♟ Solve 5 puzzles</span></label><p class="muted">Look for checks, captures, and threats before moving.</p></article>
+<article class="mission"><label><input type="checkbox" data-mission="lesson"><span>📘 Learn one chess idea</span></label><p class="muted">Study a lesson or opening principle.</p></article>
+<article class="mission"><label><input type="checkbox" data-mission="game"><span>♜ Review one game</span></label><p class="muted">Find one good move and one move to improve.</p></article>
+<article class="mission"><label><input type="checkbox" data-mission="endgame"><span>🏁 Practise an endgame</span></label><p class="muted">Try king and pawn basics or checkmate patterns.</p></article>
+</div>
+<div class="progress"><span id="progressBar"></span></div><p class="status" id="missionStatus" role="status" aria-live="polite"></p>
+<button id="completeDay">Finish today's plan</button><button class="secondary" id="resetDay">Reset today's checklist</button>
+</section>
+<section class="panel"><h2>⏱ Training session timer</h2><p class="muted">Choose how long you want to focus. The timer runs while this page stays open.</p>
+<label for="duration">Session length</label> <select id="duration"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select>
+<div class="timer" id="timer">10:00</div><div style="text-align:center"><button id="start">Start</button><button class="secondary" id="pause">Pause</button><button class="secondary" id="resetTimer">Reset timer</button></div><p class="status" id="timerStatus" role="status" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="quickLessons">
+<h2>📘 Quick chess lessons</h2>
+<p class="muted">Short lessons with examples and questions to try. Read each pattern first, then choose your answer.</p>
+<div class="grid">
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 1 · OPENING</div>
+<h3>Develop your pieces</h3>
+<p>In the opening, bring your knights and bishops into the game, fight for the center, and get your king safe by castling. Try not to move the same piece again and again without a good reason.</p>
+<div class="lesson-example"><b>Example:</b> 1. e4 e5 2. Nf3 Nc6 3. Bc4. White develops a knight and bishop. The knight attacks the e5-pawn, and the bishop looks toward f7.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! Nf3 develops the knight and attacks the pawn on e5." data-hint="Look for a knight move that brings a new piece out and attacks e5.">
+<p><b>Try it:</b> After 1. e4 e5, which move develops a knight and attacks e5?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">2. a3</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">2. Nf3</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">2. h3</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 2 · TACTICS</div>
+<h3>Spot a knight fork</h3>
+<p>A fork is one move that attacks two or more targets at the same time. Knights are excellent fork-makers because they can jump over other pieces.</p>
+<div class="lesson-example"><b>Example:</b> Imagine a white knight on d5, a black king on c7, and a black rook on f6. The knight on d5 checks the king and also attacks the rook. That double attack is a fork.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Yes! A fork attacks two or more targets at once. The king must answer the check, so the rook may be lost." data-hint="A fork is a double attack. A pin makes a piece unsafe to move; a fork attacks more than one target.">
+<p><b>Try it:</b> A knight checks the king while attacking a rook. What tactic is this?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">A fork</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A pin</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Stalemate</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 3 · CHECKMATE</div>
+<h3>Understand back-rank mate</h3>
+<p>A back-rank mate happens when a rook or queen gives check along the king's home row and the king has no safe square to escape.</p>
+<div class="lesson-example"><b>Example:</b> A black king is on g8 with its own pawns on f7, g7, and h7. A white rook on e8 checks along the eighth rank. The rook controls f8 and h8, while the black pawns block the king's way down. If no black piece can block or capture the rook, it is checkmate.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. The king's own pawns take away its escape squares, while the rook controls the open squares on the back rank." data-hint="Look at the squares on the seventh rank: the king's own pawns are standing on them.">
+<p><b>Try it:</b> In this example, why can't the black king escape to the seventh rank?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The rook is too far away</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Its own pawns block those squares</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The king is not in check</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 4 · KING SAFETY</div>
+<h3>Castle to protect your king</h3>
+<p>Castling is a special move that moves your king and one rook in the same turn. It helps tuck your king behind pawns and brings the rook closer to the centre. For a short castle, White's king moves from e1 to g1 and the rook moves from h1 to f1. For a long castle, the king moves from e1 to c1 and the rook from a1 to d1.</p>
+<div class="lesson-example"><b>Short-castle example:</b>
+<p><b>Before:</b> White's king is on e1, the rook is on h1, and f1 and g1 are empty.</p>
+<p><b>After O-O:</b> The king is on g1 and the rook is on f1.</p>
+<p><b>Three safety checks:</b> The king and chosen rook have never moved; every square between them is empty; and the king is not in check, does not cross an attacked square, and does not finish on an attacked square.</p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The rook may be attacked. The important safety rule is that the king cannot start in check, cross an attacked square, or land on one. The other castling rules must also be satisfied." data-hint="Castling safety rules protect the king's starting, crossing, and destination squares. The rook being attacked does not by itself stop castling.">
+<p><b>Try it:</b> A bishop attacks White's rook on h1. The king on e1 and the squares f1 and g1 are safe, neither piece has moved, and the path is empty. Can White castle short?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">No. The rook must never be under attack.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Yes. The king's route is safe and the other rules are met.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Only after the bishop is captured.</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 5 · TACTICS</div>
+<h3>Recognize an absolute pin</h3>
+<p>A pin happens when moving an attacked piece would expose something valuable behind it. In an <b>absolute pin</b>, the valuable target is the king, so the pinned piece cannot legally move if that would leave its king in check.</p>
+<div class="lesson-example"><b>Pattern:</b> White bishop on g5, Black knight on f6, and Black king on e7. The bishop, knight, and king are lined up on the diagonal g5–f6–e7. The knight blocks the bishop's attack on the king. If the knight moves away and opens that diagonal, the bishop gives check.</div>
+<p><b>Compare:</b> If the black queen were on e7 instead of the king, the knight would be in a <b>relative pin</b>. It could legally move, but the bishop would then attack the queen. A pinned piece is not always completely stuck—work out exactly what is behind it.</p>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The knight is absolutely pinned to its king. Moving it off the diagonal would expose the king to the bishop's attack, which is illegal." data-hint="Look at the line from the bishop on g5 through the knight on f6 to the king on e7.">
+<p><b>Try it 1:</b> In the pattern above, why can't the black knight move away?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Knights are not allowed to move when attacked</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">It would expose its king to check</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The bishop controls every square on the board</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. That is a relative pin: moving the knight is legal, but it leaves the queen exposed to the bishop." data-hint="A queen is valuable, but unlike a king it may be left under attack.">
+<p><b>Try it 2:</b> If the piece behind the knight on e7 were a queen instead of a king, what kind of pin would it be?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">A relative pin</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">An absolute pin</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A fork</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 6 · TACTICS</div>
+<h3>Reveal a discovered attack</h3>
+<p>Sometimes one of your pieces stands in the way of a rook, bishop, or queen. When that piece moves, the long-range piece behind it can attack a target. This is called a <b>discovered attack</b>.</p>
+<div class="lesson-example"><b>Simplified line pattern (not a full game position):</b> Your rook is on d1, your knight is on d4, and the enemy queen is on d8. The other squares on the d-file are empty. Your knight blocks the rook's path. If the knight moves to a safe square, the rook's line opens and attacks the queen. The knight may create a second threat too. The queen is not automatically lost—always calculate the opponent's reply.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The knight moved away and uncovered an attack from the rook behind it. That is a discovered attack." data-hint="Look for the long-range piece whose line was blocked by the knight.">
+<p><b>Try it 1:</b> A knight moves away and reveals a rook attacking the enemy queen. What tactic is this?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">A discovered attack</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A fork</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A pin</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. When the revealed line attacks the king, the move is called a discovered check. The king must answer the check." data-hint="A discovered check is a special kind of discovered attack: the uncovered line gives check to the king.">
+<p><b>Try it 2:</b> What is it called when the newly opened rook line gives check to the enemy king?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A double pawn move</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">A discovered check</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A stalemate</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 7 · TACTICS</div>
+<h3>Win material with a skewer</h3>
+<p>A skewer is a line attack on two pieces. The more valuable piece—often the king—is attacked first and must move, exposing the piece behind it to attack. Think of it as a pin in reverse.</p>
+<div class="lesson-example"><b>Simplified pattern (only the pieces named are shown):</b> White has a rook on a1, a knight on d6, and a king on g1. Black has a king on a6 and a queen on a8. The a-file squares between the rook and king are clear. The rook checks the king, with the queen lined up behind it. The knight on d6 controls b5 and b7, so the black king cannot escape there; a5 and a7 are on the rook's line. In this simple position, the king can move to b6. Then the rook's line opens and White plays <b>Rxa8</b>, winning the queen.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The king is in check from the rook, so Black must answer the check. The queen is lined up behind the king." data-hint="The rook is checking the king on a6. The checked king must get out of check or the check must otherwise be answered.">
+<p><b>Try it 1:</b> Which piece must move first to answer the rook's check?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The queen on a8</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">The king on a6</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The white rook on a1</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly! After Kb6, the king has left the a-file. White's rook can travel up the clear file and capture the queen with Rxa8." data-hint="Once the king moves from a6 to b6, the rook's path from a1 to a8 is clear.">
+<p><b>Try it 2:</b> After the black king moves to b6, what can White play to win the queen?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Move the king to h2</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Play Nf7</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Rxa8</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 8 · TACTICS</div>
+<h3>Deflect a defender</h3>
+<p>A deflection is a tactic that pulls an enemy piece away from an important job, such as guarding a rook or protecting a key square. A forcing check, capture, or threat may make the defender leave. A <b>decoy</b> is related: it lures a piece onto a particular square, often an awkward one.</p>
+<div class="lesson-example"><b>Simplified pattern (not a complete board position):</b> A black queen on d8 is the only defender of a black rook on d7. A white rook on d1 is lined up with the rook on d7, but capturing it now would allow the queen to recapture. If White finds a forcing move that makes the queen leave d8 and stop protecting d7, White may then capture with <b>Rxd7</b>. Before doing so, check whether another black piece protects the rook and calculate the queen's best reply.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Right! The goal is to make a defender leave the square or piece it was protecting." data-hint="Think about what the enemy piece is guarding. A deflection tries to distract it or force it away.">
+<p><b>Try it 1:</b> What does a deflection try to do?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Pull a defender away from an important job</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Attack two pieces at once with a fork</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Move a piece without a plan</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. Check every defender, not just the one you moved. A tactic works only if the capture is actually safe." data-hint="A piece can have more than one defender. Count all the attackers and defenders before taking.">
+<p><b>Try it 2:</b> The queen leaves d8, but a black bishop also guards the rook on d7. Is Rxd7 automatically safe?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">No. The bishop may still protect the rook.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Yes. Any defender leaving means the rook is free.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Yes. Bishops cannot capture rooks.</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 9 · TACTICS</div>
+<h3>Use a decoy to lure a piece</h3>
+<p>A <b>decoy</b> is a move that tempts an enemy piece onto a particular square, where a follow-up tactic can work. The target is often the king. A <b>deflection</b> is related, but its main idea is to pull a defender away from an important job.</p>
+<div class="lesson-example"><b>Complete sparse training position:</b> All squares not shown are empty. White is to move.
+<p><b>FEN:</b> <code>6k1/3q1p1p/8/3N4/8/2B5/8/KQ6 w - - 0 1</code></p>
+<div class="decoy-trainer" id="decoyTrainer">
+ <div class="decoy-trainer-head"><span>♛ Interactive decoy puzzle</span><span id="decoyTurn">White to move</span></div>
+ <div class="decoy-board" id="decoyBoard" role="group" aria-label="Interactive chessboard. Select a piece, then a highlighted legal destination."></div>
+ <div class="decoy-controls"><button type="button" id="decoyReplay">▶ Replay solution</button><button type="button" class="secondary" id="decoyPrevious">◀ Previous</button><button type="button" class="secondary" id="decoyNext">Next ▶</button><button type="button" class="secondary" id="decoyReset">Reset board</button></div>
+ <div class="decoy-moves" id="decoyMoves" aria-label="Move-by-move replay"></div>
+ <p class="decoy-explanation" id="decoyExplanation" role="status" aria-live="polite">Find a forcing move. Select a white piece to see its legal moves.</p>
+ <p class="decoy-status" id="decoyStatus" role="status" aria-live="polite">Loading the legal-move chessboard…</p>
+</div>
+<p><b>Solution:</b> <b>1. Qxh7+! Kxh7 2. Nf6+! Kg7 3. Nxd7+!</b></p>
+<p><b>1. Qxh7+!</b> White's queen captures the h7-pawn and checks the king on g8. The king can capture the queen with <b>1...Kxh7</b>; h7 is not protected by White's knight, bishop, or king.</p>
+<p><b>2. Nf6+!</b> The knight checks the king on h7 and attacks the queen on d7 at the same time. The bishop on c3 protects f6.</p>
+<p><b>2...Kg7!</b> This is a legal king reply. After the knight moves to f6, it blocks the bishop's diagonal from c3 to g7, so the king can safely move there.</p>
+<p><b>3. Nxd7+!</b> The knight captures the queen and uncovers a bishop check along c3–d4–e5–f6–g7. White wins the queen with check.</p>
+<p><b>Lesson:</b> The queen sacrifice is a decoy: it draws the king onto h7, where a knight fork attacks the king and queen. Always calculate the opponent's legal replies before sacrificing.</p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! A decoy lures a target onto a square where a follow-up tactic can work." data-hint="A decoy is bait: it tries to draw an enemy piece onto a particular square.">
+<p><b>Try it 1:</b> What is the main idea of a decoy?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Move a piece to a random safe square</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Lure an enemy piece onto a vulnerable square</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Attack the king and queen with one knight move</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! A king moves only one square. From h7 it cannot capture a knight on f6; the bishop on c3 also protects f6." data-hint="Compare h7 and f6: they are two files apart. A king cannot move like a knight.">
+<p><b>Try it 2:</b> After 1...Kxh7 2. Nf6+, why can't the king on h7 capture the knight on f6?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">A king moves one square; f6 is a knight's jump away</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Kings are never allowed to capture knights</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The knight is not giving check</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 12 · PIECE SAFETY</div>
+<h3>Don't leave a piece hanging</h3>
+<p>A <b>hanging piece</b> is a piece that can be captured without the other player losing enough material in return. Before you move, pause and check what your opponent's last move is attacking.</p>
+<div class="lesson-example"><b>Example position · White to move:</b> The black pawn on d6 attacks the white knight on e5. No white piece is protecting that knight in this simple position, so White should move it before Black can play ...dxe5.
+<pre class="lesson-board" role="img" aria-label="Chessboard: black king e8, black pawn d6, white knight e5, white king e1; White to move.">8 | . . . . k . . .
+7 | . . . . . . . .
+6 | . . . p . . . .
+5 | . . . . N . . .
+4 | . . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . . K . . .
+    a b c d e f g h</pre>
+<b>One safe idea:</b> 1. Nf3. The knight leaves the pawn's attack and lands on a square the pawn does not attack.</div>
+<div class="lesson-example"><b>Your quick safety scan:</b>
+<ol>
+<li>What did my opponent's last move attack?</li>
+<li>Which of my pieces are attacked?</li>
+<li>Is each attacked piece defended enough?</li>
+<li>If I move one piece, will I leave another one undefended?</li>
+</ol>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The pawn on d6 attacks e5, so the knight should move before Black can capture it." data-hint="A pawn on d6 attacks one square diagonally forward: c5 and e5. Look at the knight on e5.">
+<p><b>Try it 1:</b> Which move gets the knight out of the pawn's attack?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">1. Nf3</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">1. a3</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">1. h3</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. A safe move starts with noticing the threat, then checking whether the piece can be captured and whether a defender can recapture." data-hint="First identify the attacked piece. Then count its defenders and calculate what happens after a capture.">
+<p><b>Try it 2:</b> Before deciding that an attacked piece is safe, what should you do?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Assume every attacked piece is protected</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Count attackers and defenders, then calculate the capture</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Move the king every time a piece is attacked</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+</div>
+</section>
+
+
+<section class="panel" id="zwischenzugPuzzles">
+<h2>⚡ Zwischenzug puzzles · Intermediate moves</h2>
+<p class="muted">Zwischenzug means “in-between move.” Before making an obvious recapture, pause and look for a forcing check, threat, or attack. These short training scenarios practise the decision-making pattern.</p>
+<div class="grid">
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 10 · ENDGAMES</div>
+<h3>Use the opposition</h3>
+<p>When two kings face each other on the same file or rank with one empty square between them, they have <b>direct opposition</b>. The side that is <b>not</b> to move has the opposition, because the other king must step aside first.</p>
+<div class="lesson-example"><b>Example:</b> White is to move. The kings are on e4 and e6, with e5 between them.</div>
+<pre class="lesson-board" role="img" aria-label="Chessboard with the black king on e6 and the white king on e4; every other square is empty.">8 | . . . . . . . .
+7 | . . . . . . . .
+6 | . . . . k . . .
+5 | . . . . . . . .
+4 | . . . . K . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . . . . . .
+    a b c d e f g h</pre>
+<p>Black has the opposition because White must move first. White cannot move to e5—the kings would be next to each other. If White plays <b>1. Kd4</b>, Black can answer <b>1...Kd6</b>, facing the white king again with one square between them.</p>
+<p><b>Why it matters:</b> In king-and-pawn endings, opposition can help your king step in front of a pawn or keep the enemy king out. It is a useful tool, but always calculate the whole position: having the opposition does not automatically mean a win.</p>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! Black has the direct opposition. White must move first, and Black can try to keep the kings facing each other." data-hint="The side that has to move must step aside. The other side has the opposition.">
+<p><b>Try it:</b> The kings are on e4 and e6, with White to move. Who has the direct opposition?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">White, because White moves first</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Black, because White must move first</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Neither side; kings cannot face each other</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+
+<article class="lesson-card">
+<div class="lesson-kicker">PUZZLE 1 · CHECK FIRST</div>
+<h3>Can you interrupt the recapture?</h3>
+<div class="lesson-example"><b>Position story:</b> Your opponent has just captured one of your pieces. You can recapture it, but you also have a legal queen check that attacks the enemy king and may win material.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! Calculate the check first. If the king must respond and you can safely collect material afterward, the check is a powerful zwischenzug." data-hint="Checks are forcing: the opponent must deal with check before carrying out an ordinary plan.">
+<p><b>Your task:</b> What should you calculate before automatically recapturing?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">The forcing queen check and what happens next</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A random pawn move</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Castle immediately, without checking the position</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">PUZZLE 2 · CREATE A THREAT</div>
+<h3>Attack before you take back</h3>
+<div class="lesson-example"><b>Position story:</b> A piece has been exchanged and a recapture is available. You notice a move that attacks the opponent's queen with tempo. The queen must move, giving you time to improve the position before deciding whether to recapture.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="That's the idea! A threat against the queen can gain a tempo. Check that the threat is real and that your own piece will not be left hanging." data-hint="A zwischenzug can be a strong threat, not only a check. Look for a move that forces the queen to respond.">
+<p><b>Your task:</b> Which move best fits the idea of an in-between move?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Make the expected recapture without calculating</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Play the safe queen-attacking move first</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Move a distant pawn for no reason</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+<article class="lesson-card">
+<div class="lesson-kicker">PUZZLE 3 · CALCULATE THE ENDING</div>
+<h3>When should you finally recapture?</h3>
+<div class="lesson-example"><b>Position story:</b> You found an intermediate check. After the opponent answers, the original target is still available—but the board has changed. One of your pieces may now be attacked.</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. A zwischenzug only works if the whole sequence is sound. Re-check hanging pieces, king safety, and whether the original recapture is still possible." data-hint="Never assume the recapture is still safe. Calculate the opponent's best reply to your in-between move.">
+<p><b>Your task:</b> What is the most important next step after the opponent answers your check?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Play the original recapture automatically</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Recalculate threats and check whether recapturing is safe</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Stop calculating because the check was successful</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+</div>
+<p class="muted">Training note: These are concept-based decision puzzles, not engine-verified board positions. On a real board, always confirm that the check or threat is legal and that your material remains safe.</p>
+</section>
+
+<section class="panel" id="pawnSquareLesson">
+<h2>♙ Endgame lesson · The square of the pawn</h2>
+<p class="muted">When a passed pawn races toward promotion, the square rule helps you decide whether the enemy king can catch it. Count the pawn's moves to promotion, then imagine a square with that many steps on each side.</p>
+<div class="grid">
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 11 · ENDGAMES</div>
+<h3>Can the king catch the pawn?</h3>
+<p>Assume a White pawn is on a4 and has already moved. It needs four moves— a5, a6, a7, and a8=Q—to promote.</p>
+<div class="lesson-example"><b>Draw the square:</b> Its corners are a4, e4, a8, and e8. A Black king well inside this square can catch the pawn; a king outside it cannot catch the pawn by itself before promotion.</div>
+<pre class="lesson-board" role="img" aria-label="Chessboard with a white pawn on a4 and a black king on f8, just outside the pawn's promotion square.">8 | . . . . . k . .
+7 | . . . . . . . .
+6 | . . . . . . . .
+5 | . . . . . . . .
+4 | P . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . . . . . .
+    a b c d e f g h</pre>
+<p>Here, the Black king on f8 is just outside the square. If White is to move, the pawn can race: <b>1. a5 Ke7 2. a6 Kd6 3. a7 Kc6 4. a8=Q+</b>. The new queen checks the king along the diagonal.</p>
+<p>Compare an inside king on d8: <b>1. a5 Kc7 2. a6 Kb6 3. a7 Kxa7</b>. Black captures the pawn before it can promote.</p>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The king on f8 is outside the square a4–e8. White can advance: 1. a5 Ke7 2. a6 Kd6 3. a7 Kc6 4. a8=Q+." data-hint="Count four pawn moves from a4 to a8. The square reaches file e, so f8 is outside it.">
+<p><b>Try it:</b> White has a pawn on a4, Black has a king on f8, and White is to move. What is the best plan?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Advance the pawn; the king is outside the square</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Wait and move the pawn later</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Stop the pawn because the king is already beside it</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Yes! From d8 the king can play 1. a5 Kc7 2. a6 Kb6 3. a7 Kxa7, capturing the pawn before promotion." data-hint="The king on d8 is inside the square. It can reach b6 in time to capture a pawn on a7.">
+<p><b>Bonus check:</b> If Black's king were on d8 instead of f8, could it catch the pawn?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">No; a king can never capture a pawn</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Yes; it can reach b6 and capture on a7</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">No; d8 is outside the square</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+</div>
+<p class="muted">This is a simplified pawn race with no other pieces. A supporting king, blockers, checks, or a pawn still on its starting rank can change the calculation—always examine the full board.</p>
+</section>
+
+
+<section class="panel" id="queenKingMateLesson">
+<h2>♛ Checkmate lesson · Use your king and queen together</h2>
+<p class="muted">A queen is powerful, but your king helps finish the job. Bring the king close enough to protect the queen and take away the enemy king's escape squares.</p>
+<div class="grid">
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 13 · CHECKMATE</div>
+<h3>Protect the queen with your king</h3>
+<p>In this simple position, White can checkmate in one move. The important idea is not just to give check: make sure the queen is protected and every escape square is covered.</p>
+<div class="lesson-example"><b>Practice position · White to move:</b> Black king h8, White king f6, and White queen g6. All other squares are empty.
+<pre class="lesson-board" role="img" aria-label="Chessboard with black king on h8, white king on f6, and white queen on g6; White to move.">8 | . . . . . . . k
+7 | . . . . . . . .
+6 | . . . . . K Q .
+5 | . . . . . . . .
+4 | . . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . . . . . .
+    a b c d e f g h</pre>
+<b>Winning move:</b> 1. Qg7#.
+<p>The queen moves from g6 to g7 and checks the king on h8. White's king on f6 protects the queen on g7, so Black cannot capture it. The queen also controls g8 and h7. Black has no safe escape: checkmate!</p>
+</div>
+<div class="lesson-example"><b>Remember this plan:</b>
+<ol>
+<li>Use your queen to push the enemy king toward the edge.</li>
+<li>Bring your king closer so it can protect the queen and cover escape squares.</li>
+<li>Before moving, check that your move is checkmate—not stalemate. In stalemate the king is not in check, but has no legal move.</li>
+</ol>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! 1. Qg7# checks the king on h8, and the white king protects the queen on g7." data-hint="Find a move that checks the king on h8 and leaves the queen protected by the white king on f6.">
+<p><b>Try it 1:</b> Which move is checkmate?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">1. Qg7#</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">1. Qh6+</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">1. Qf7</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. The white king on f6 controls g7, so the black king cannot capture the queen there." data-hint="A king controls the eight squares immediately around it. Which of those squares is the queen moving to?">
+<p><b>Try it 2:</b> Why can't the black king capture the queen on g7?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">The white king on f6 protects g7</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">A queen can never be captured</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The black king is allowed to capture only rooks</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+</div>
+</section>
+
+<section class="panel" id="doubleCheckLesson">
+<h2>♞ Chess tactic lesson · Double check</h2>
+<p class="muted">A double check is a forcing move: two different pieces check the king at the same time. Learn why the king must move and why this is not automatically checkmate.</p>
+<div class="grid">
+<article class="lesson-card">
+<div class="lesson-kicker">LESSON 14 · TACTICS</div>
+<h3>Give two checks with one move</h3>
+<p>A <b>double check</b> happens when one piece moves to give check and also uncovers a second check from a rook, bishop, or queen behind it. Both attacks target the enemy king.</p>
+<div class="lesson-example"><b>Practice position · White to move:</b> Black king d8, White knight d6, White rook d1, and White king g1. All other squares are empty. The knight is standing in front of the rook on the d-file.
+<pre class="lesson-board" role="img" aria-label="Before the move: black king d8, white knight d6, white rook d1 and white king g1. White to move.">8 | . . . ♚ . . . .
+7 | . . . . . . . .
+6 | . . . ♘ . . . .
+5 | . . . . . . . .
+4 | . . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . ♖ . . ♔ .
+    a b c d e f g h</pre>
+<b>Winning idea:</b> 1. Nf7+!
+<p>The knight jumps from d6 to f7 and attacks the king on d8. At the same time, the knight has moved off the d-file, opening the rook's attack from d1 to d8. The king is now in check from both pieces.</p>
+<pre class="lesson-board" role="img" aria-label="After Nf7 plus: black king d8 is checked by white knight f7 and white rook d1; white king g1.">8 | . . . ♚ . . . .
+7 | . . . . . ♘ . .
+6 | . . . . . . . .
+5 | . . . . . . . .
+4 | . . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . ♖ . . ♔ .
+    a b c d e f g h</pre>
+</div>
+<div class="lesson-example"><b>The important rule:</b>
+<ul>
+<li>In a double check, the only legal response is to move the king.</li>
+<li>Blocking the rook's line would still leave the knight's check unanswered.</li>
+<li>A double check is not automatically checkmate. The king may have a safe square, so keep calculating.</li>
+</ul>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! Nf7 checks the king, and moving the knight uncovers the rook's check down the d-file." data-hint="The knight both moves to a checking square and clears the rook's line.">
+<p><b>Try it 1:</b> Why is 1. Nf7+ a double check?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">The knight checks and opens the rook's line to the king</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The knight attacks two pawns</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">The rook and knight both attack a queen</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. The king has to move; blocking or capturing just one checker would leave the other check in place." data-hint="A move that blocks one checking line cannot answer the other checking line at the same time.">
+<p><b>Try it 2:</b> What is the only type of legal response to a double check?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Block one checking line with a pawn</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Move the king to a safe square</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Ignore the check and attack the queen</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Right. Double check forces the king to move, but the king may still have a safe escape square." data-hint="Checkmate means the king is in check and has no legal move. A double check alone does not prove that.">
+<p><b>Try it 3:</b> Does every double check mean checkmate?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Yes, every double check wins immediately</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">No. The king may still have a safe square</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Only if a pawn is on the seventh rank</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</article>
+
+<article class="lesson-card" id="enPassantLesson">
+<div class="lesson-kicker">LESSON 15 · PAWN RULES</div>
+<h3>Capture en passant</h3>
+<p><b>En passant</b> is a special pawn capture. It is possible when your opponent moves a pawn two squares forward from its starting square and lands beside one of your pawns. You may capture it as though it had moved only one square.</p>
+<div class="lesson-example"><b>Practice position · White to move:</b> Black has just played ...d7–d5. The black pawn has landed beside White's pawn on e5.
+<pre class="lesson-board" role="img" aria-label="Before en passant: black king a8, black pawn d5, white pawn e5, and white king h1. White to move.">8 | ♚ . . . . . . .
+7 | . . . . . . . .
+6 | . . . . . . . .
+5 | . . . ♟ ♙ . . .
+4 | . . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . . . . . ♔
+    a b c d e f g h</pre>
+<b>White's special capture:</b> 1. exd6 e.p.
+<p>The white pawn moves from e5 to d6—the square the black pawn passed over. The black pawn is removed from d5, even though White did not move onto d5.</p>
+<pre class="lesson-board" role="img" aria-label="After en passant: black king a8, white pawn d6, and white king h1. The black pawn has been captured.">8 | ♚ . . . . . . .
+7 | . . . . . . . .
+6 | . . . ♙ . . . .
+5 | . . . . . . . .
+4 | . . . . . . . .
+3 | . . . . . . . .
+2 | . . . . . . . .
+1 | . . . . . . . ♔
+    a b c d e f g h</pre>
+</div>
+<div class="decoy-trainer" id="enPassantTrainer">
+ <div class="decoy-trainer-head"><span>Interactive en passant practice</span><span id="enPassantTurn">White to move</span></div>
+ <p class="muted">Select the white pawn on e5, then tap d6. Watch the black pawn disappear from d5.</p>
+ <div class="decoy-board" id="enPassantBoard" role="group" aria-label="Interactive chessboard for the en passant capture"></div>
+ <div class="decoy-controls">
+  <button type="button" class="secondary" id="enPassantShow">Show the move</button>
+  <button type="button" class="secondary" id="enPassantReset">Reset board</button>
+ </div>
+ <p class="decoy-explanation" id="enPassantExplanation" role="status" aria-live="polite">White to move. Choose the pawn on e5 to begin.</p>
+</div>
+<div class="lesson-example"><b>Three rules to remember:</b>
+<ul>
+<li>The opponent's pawn must have just moved two squares from its starting square.</li>
+<li>Your pawn must be beside it on the same rank.</li>
+<li>You must capture en passant immediately, on your very next move. If you play a different move first, the chance is gone.</li>
+</ul>
+<p>En passant is still a normal legal move: you cannot make it if it would leave your own king in check.</p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The pawn on e5 moves diagonally to d6, and the black pawn on d5 is removed. That is exd6 en passant." data-hint="The capturing pawn lands on the square the black pawn passed over, not on d5.">
+<p><b>Try it 1:</b> After ...d7–d5, which move captures the black pawn en passant?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">1. e6</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">1. exd6 e.p.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">1. Kxd5</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. En passant must be played immediately after the two-square pawn advance. A different move uses up the opportunity." data-hint="The special capture is available for one move only.">
+<p><b>Try it 2:</b> If White plays a different legal move instead, can White capture en passant on the following turn?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Yes, at any time while the pawns stay nearby</button>
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">No, the opportunity expires after that move</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Only after castling</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Right. En passant is only allowed after the opponent's pawn advances two squares from its starting square." data-hint="A one-square pawn move does not create an en passant opportunity.">
+<p><b>Try it 3:</b> Would en passant be possible if the black pawn had moved only one square, from d7 to d6?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">No. The pawn must move two squares from its starting square.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Yes. Any pawn move beside your pawn allows it.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">Only if the king is in check.</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+
+</article>
+
+</div>
+</section>
+
+<section class="panel" id="castlingPracticeLesson">
+<h2>♜ Interactive castling practice · Lesson 16</h2>
+<p class="muted">Castling moves your king two squares toward a rook, then places that rook beside the king. Choose a position, select the white king, and try the highlighted destination. The board uses the chess rules library to check whether the move is legal.</p>
+<div class="lesson-example"><b>Remember all the rules:</b>
+<ul>
+<li>The king has never moved, and the rook you castle with has never moved.</li>
+<li>Every square between the king and that rook is empty.</li>
+<li>Your king is not currently in check.</li>
+<li>The king does not cross an attacked square and does not finish on an attacked square.</li>
+<li>The rook may be attacked, and the rook may pass through an attacked square. Those facts alone do not stop castling.</li>
+</ul>
+<p>For kingside castling (O-O), White's king moves e1–g1 and the h1 rook moves to f1. For queenside castling (O-O-O), the king moves e1–c1 and the a1 rook moves to d1. On queenside, b1 must be empty too, even though the king does not cross b1.</p>
+</div>
+<div class="decoy-trainer" id="castlingTrainer">
+ <div class="decoy-trainer-head"><span>Choose a castling position</span><span id="castlingTurn">White to move</span></div>
+ <div class="decoy-controls" id="castlingCases">
+  <button type="button" class="secondary" data-castle-case="short">Legal: O-O</button>
+  <button type="button" class="secondary" data-castle-case="long">Legal: O-O-O</button>
+  <button type="button" class="secondary" data-castle-case="attacked">Attacked crossing square</button>
+  <button type="button" class="secondary" data-castle-case="blocked">Blocked path</button>
+  <button type="button" class="secondary" data-castle-case="moved">King moved earlier</button>
+ </div>
+ <p class="muted" id="castlingScenario">Position: the path is clear, neither king nor rook has moved, and the king's route is safe.</p>
+ <div class="decoy-board" id="castlingBoard" role="group" aria-label="Interactive chessboard for castling practice"></div>
+ <div class="decoy-controls">
+  <button type="button" id="castlingTry">Try castling</button>
+  <button type="button" class="secondary" id="castlingReset">Reset position</button>
+ </div>
+ <p class="decoy-explanation" id="castlingExplanation" role="status" aria-live="polite">Choose a position, then select the white king and a highlighted legal destination.</p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Correct! The king may not start in check, cross an attacked square, or finish on an attacked square. The rook being attacked is not the issue." data-hint="Castling safety is about the king's starting square, crossing square, and destination—not whether the rook is attacked.">
+<p><b>Try it 1:</b> Which squares must be safe from attack when White castles kingside?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">e1, f1, and g1</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">f1, g1, and h1</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">e1, f1, g1, and h1</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+<div class="lesson-quiz" data-lesson-quiz data-success="Exactly. On queenside, b1 must be empty so the rook can travel from a1 to d1, but the king does not pass through b1. Its route is e1–d1–c1." data-hint="The king moves only two squares toward the rook. The rook still needs a clear path through b1." >
+<p><b>Try it 2:</b> When White castles queenside, must b1 be empty?</p>
+<div class="lesson-choices">
+<button class="secondary" type="button" data-quiz-option data-correct="true" aria-pressed="false">Yes. The rook needs that square to reach d1.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">No. Only d1 and c1 must be empty.</button>
+<button class="secondary" type="button" data-quiz-option data-correct="false" aria-pressed="false">No. The rook jumps over every piece.</button>
+</div>
+<p class="lesson-feedback" data-quiz-feedback role="status" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="panel"><h2>Useful MaxChess places</h2><div class="grid">
+<div><b>♟ Puzzles</b><p class="muted">Practise tactics and calculation.</p><a href="./">Open MaxChess</a></div>
+<div><b>📚 Learn</b><p class="muted">Study chess lessons and opening principles.</p><a href="#quickLessons">Jump to quick lessons</a> · <a href="#doubleCheckLesson">Double-check lesson</a> · <a href="#enPassantLesson">En passant lesson</a> · <a href="#castlingPracticeLesson">Castling practice</a></div>
+<div><b>🏆 Play</b><p class="muted">Put your practice into a real game.</p><a href="./">Play chess</a></div>
+ <div><b>🏆 Tournament Desk</b><p class="muted">Organize players, practice Swiss-style rounds, record results and print standings.</p><a href="./tournament-desk.html">Open Tournament Desk</a></div>
+ <div><b>💡 1,000 MaxChess Ideas</b><p class="muted">Explore the big idea library for future free features.</p><a href="./maxchess-1000-ideas.md">Open the idea library</a> <span class="muted">·</span> <a href="./maxchess-top-100.html">Best 100 shortlist</a></div>
+</div><button class="secondary" id="export">Download my training summary</button></section>
+<footer class="muted">MaxChess is free. Progress is stored only in this browser unless you choose to download it.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+(function(){
+const KEY='maxchess_daily_training_v1',today=new Date().toLocaleDateString('en-CA');
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+let data=load();if(data.date!==today){const d=new Date();d.setDate(d.getDate()-1);const yesterday=d.toLocaleDateString('en-CA');data={date:today,missions:{},minutes:0,completed:false,streak:data.lastCompleted===yesterday?(data.streak||0):0,lastCompleted:data.lastCompleted||''};save()}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+$('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+function paint(){const boxes=[...document.querySelectorAll('[data-mission]')];boxes.forEach(b=>b.checked=!!data.missions[b.dataset.mission]);const n=boxes.filter(b=>b.checked).length;$('done').textContent=n+' / 4';$('minutes').textContent=String(data.minutes||0);$('streak').textContent=String(data.streak||0);$('progressBar').style.width=(n/4*100)+'%';$('missionStatus').textContent=data.completed?'Plan complete! Great work. Your streak is saved.':n===4?'All missions checked. Press Finish today’s plan to record your streak.':n+' of 4 missions completed.'}
+document.querySelectorAll('[data-mission]').forEach(b=>b.addEventListener('change',()=>{data.missions[b.dataset.mission]=b.checked;save();paint()}));
+$('completeDay').addEventListener('click',()=>{if(Object.values(data.missions).filter(Boolean).length<4){$('missionStatus').textContent='Complete all four missions first.';return}if(!data.completed){const d=new Date();d.setDate(d.getDate()-1);const yesterday=d.toLocaleDateString('en-CA');data.streak=data.lastCompleted===yesterday?(data.streak||0)+1:Math.max(1,data.streak||0);data.lastCompleted=today;data.completed=true;save()}paint()});
+$('resetDay').addEventListener('click',()=>{if(!confirm('Reset today’s checklist?'))return;data.missions={};data.completed=false;save();paint()});
+let remaining=600,interval=null;function showTime(){$('timer').textContent=Math.floor(remaining/60).toString().padStart(2,'0')+':'+(remaining%60).toString().padStart(2,'0')}
+function stop(){if(interval){clearInterval(interval);interval=null}}
+$('duration').addEventListener('change',()=>{stop();remaining=Number($('duration').value)*60;showTime();$('timerStatus').textContent='Ready for a new session.'});
+$('start').addEventListener('click',()=>{if(interval)return;if(remaining<=0)remaining=Number($('duration').value)*60;interval=setInterval(()=>{remaining--;showTime();if(remaining<=0){stop();data.minutes=(data.minutes||0)+Number($('duration').value);save();paint();$('timerStatus').textContent='Session complete! Take a short break. ♟'}},1000);$('timerStatus').textContent='Focus time — you’ve got this!'});
+$('pause').addEventListener('click',()=>{stop();$('timerStatus').textContent='Timer paused.'});
+$('resetTimer').addEventListener('click',()=>{stop();remaining=Number($('duration').value)*60;showTime();$('timerStatus').textContent='Timer reset.'});
+$('export').addEventListener('click',()=>{const report=['MaxChess Daily Training Summary','Date: '+today,'Streak: '+(data.streak||0),'Minutes trained today: '+(data.minutes||0),'Completed plan: '+(data.completed?'Yes':'Not yet'),'',...Object.entries(data.missions||{}).map(([k,v])=>k+': '+(v?'Done':'Not done'))].join('\n');const blob=new Blob([report],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maxchess-training-summary.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+
+document.querySelectorAll('[data-lesson-quiz]').forEach(quiz=>{
+ const feedback=quiz.querySelector('[data-quiz-feedback]');
+ const options=[...quiz.querySelectorAll('[data-quiz-option]')];
+ options.forEach(option=>option.addEventListener('click',()=>{
+  const correct=option.dataset.correct==='true';
+  options.forEach(button=>button.setAttribute('aria-pressed',button===option?'true':'false'));
+  feedback.textContent=correct?quiz.dataset.success:quiz.dataset.hint;
+  feedback.classList.toggle('is-correct',correct);
+  feedback.classList.toggle('is-try-again',!correct);
+ }));
+});
+
+paint();showTime();
+})();
+/* Interactive Lesson 9 board: chess.js validates every legal move. */
+(function(){
+ const root=document.getElementById('decoyTrainer');if(!root)return;
+ const FEN='6k1/3q1p1p/8/3N4/8/2B5/8/KQ6 w - - 0 1';
+ const SOLUTION=[{from:'b1',to:'h7'},{from:'g8',to:'h7'},{from:'d5',to:'f6'},{from:'h7',to:'g7'},{from:'f6',to:'d7'}];
+ const EXPECTED=['Qxh7+','Kxh7','Nf6+','Kg7','Nxd7+'];
+ const EXPLANATIONS=[
+ 'White to move. Find a forcing check that tempts the black king onto a vulnerable square.',
+ '1. Qxh7+! The queen captures the h7-pawn and checks the king on g8. The queen is offered as a decoy.',
+ '1...Kxh7. Black accepts the queen. The king has been drawn from g8 to h7.',
+ '2. Nf6+! The knight checks the king on h7 and attacks the queen on d7. The bishop on c3 protects f6.',
+ '2...Kg7. The knight on f6 blocks the bishop diagonal to g7, leaving that square safe.',
+ '3. Nxd7+! The knight captures the queen and uncovers the bishop check along c3–d4–e5–f6–g7. White wins the queen with check.'
+ ];
+ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+ const boardEl=document.getElementById('decoyBoard'),turnEl=document.getElementById('decoyTurn'),movesEl=document.getElementById('decoyMoves'),explanationEl=document.getElementById('decoyExplanation'),statusEl=document.getElementById('decoyStatus'),previousBtn=document.getElementById('decoyPrevious'),nextBtn=document.getElementById('decoyNext');
+ let game=null,moveStack=[],ply=0,selected=null,legalTargets=[],replayTimer=null;
+ function stopReplay(){if(replayTimer){clearInterval(replayTimer);replayTimer=null;}}
+ function solutionPrefix(){if(ply>SOLUTION.length)return false;for(let i=0;i<ply;i++)if(moveStack[i].from!==SOLUTION[i].from||moveStack[i].to!==SOLUTION[i].to)return false;return true;}
+ function rebuild(){game=new Chess(FEN);for(let i=0;i<ply;i++){if(!game.move(moveStack[i]))throw new Error('Illegal replay move '+(i+1));}selected=null;legalTargets=[];render();}
+ function render(){
+  const rows=game.board();boardEl.textContent='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   const sq='abcdefgh'[c]+(8-r),piece=rows[r][c],button=document.createElement('button');button.type='button';button.className='decoy-square '+((r+c)%2===0?'light':'dark');button.dataset.square=sq;
+   const target=legalTargets.find(m=>m.to===sq);if(selected===sq)button.classList.add('is-selected');if(target)button.classList.add(piece?'is-capture':'is-target');
+   const label=piece?((piece.color==='w'?'White ':'Black ')+({k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'}[piece.type])):'empty';
+   button.setAttribute('aria-label',sq+', '+label+(target?', legal destination':''));
+   if(piece){const span=document.createElement('span');span.className=piece.color==='w'?'piece-white':'piece-black';span.textContent=glyph[piece.color+piece.type];button.appendChild(span);}
+   if(c===0||r===7){const coord=document.createElement('span');coord.className='decoy-coord';coord.textContent=(c===0?String(8-r):'')+(r===7?'abcdefgh'[c]:'');button.appendChild(coord);}
+   boardEl.appendChild(button);
+  }
+  turnEl.textContent=(game.turn()==='w'?'White':'Black')+' to move'+(game.in_check()?' · CHECK':'');
+  previousBtn.disabled=ply===0;nextBtn.disabled=ply>=moveStack.length;movesEl.textContent='';
+  const notationGame=new Chess(FEN);
+  for(let i=0;i<moveStack.length;i++){const result=notationGame.move(moveStack[i]);if(!result)break;const item=document.createElement('button');item.type='button';item.textContent=(i%2===0?(Math.floor(i/2)+1)+'. ':'')+result.san;if(i===ply-1)item.classList.add('is-current');item.addEventListener('click',()=>{stopReplay();ply=i+1;rebuild();});movesEl.appendChild(item);}
+  explanationEl.textContent=solutionPrefix()?(EXPLANATIONS[ply]||'Solution complete.'):(game.in_check()?'The side to move is in check. Find a legal way to answer it.':'Position after '+ply+' half-move(s). Select a piece to inspect its legal moves.');
+  statusEl.textContent=(ply===SOLUTION.length&&solutionPrefix())?'Solution complete: the decoy wins the queen with a discovered bishop check.':'Select a piece belonging to the side to move. Highlighted squares are legal destinations.';
+ }
+ boardEl.addEventListener('click',event=>{
+  const button=event.target.closest('[data-square]');if(!button||!game||replayTimer)return;const square=button.dataset.square;
+  if(selected&&legalTargets.some(m=>m.to===square)){
+   const piece=game.get(selected),move={from:selected,to:square};if(piece&&piece.type==='p'&&(square[1]==='1'||square[1]==='8'))move.promotion='q';
+   if(game.move(move)){moveStack=moveStack.slice(0,ply);moveStack.push(move);ply++;selected=null;legalTargets=[];render();}return;
+  }
+  const piece=game.get(square);if(piece&&piece.color===game.turn()){selected=square;legalTargets=game.moves({square:square,verbose:true});render();}else{selected=null;legalTargets=[];render();}
+ });
+ document.getElementById('decoyReset').addEventListener('click',()=>{stopReplay();moveStack=[];ply=0;rebuild();});
+ previousBtn.addEventListener('click',()=>{if(ply>0){stopReplay();ply--;rebuild();}});
+ nextBtn.addEventListener('click',()=>{if(ply<moveStack.length){stopReplay();ply++;rebuild();}});
+ document.getElementById('decoyReplay').addEventListener('click',()=>{stopReplay();moveStack=SOLUTION.map(m=>Object.assign({},m));ply=0;rebuild();replayTimer=setInterval(()=>{if(ply>=moveStack.length){stopReplay();render();return;}ply++;rebuild();},900);});
+ try{
+  if(typeof Chess!=='function')throw new Error('The chess rules library did not load. Check the internet connection and reload this lesson.');
+  const verifier=new Chess(FEN),verified=[];SOLUTION.forEach((move,i)=>{const result=verifier.move(move);if(!result)throw new Error('Solution move '+(i+1)+' is illegal.');verified.push(result.san);});
+  if(verified.join('|')!==EXPECTED.join('|'))throw new Error('Move notation mismatch: '+verified.join(' '));
+  game=new Chess(FEN);render();statusEl.textContent='All 5 solution moves verified as legal. Play either side, inspect legal moves, or replay the solution.';
+ }catch(error){boardEl.textContent='Interactive board unavailable.';statusEl.textContent=error.message;explanationEl.textContent='The corrected move sequence is shown above. Reload when the chess rules library is available.';}
+})();
+
+/* Interactive Lesson 15 board: demonstrate the one legal en passant capture. */
+(function(){
+ const root=document.getElementById('enPassantTrainer');if(!root)return;
+ const board=document.getElementById('enPassantBoard');
+ const turn=document.getElementById('enPassantTurn');
+ const explanation=document.getElementById('enPassantExplanation');
+ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+ const names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
+ const startingPieces={a8:'bk',d5:'bp',e5:'wp',h1:'wk'};
+ let pieces=Object.assign({},startingPieces),selected=null,played=false;
+ function render(){
+  board.textContent='';
+  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+   const square='abcdefgh'[col]+(8-row),piece=pieces[square],button=document.createElement('button');
+   button.type='button';button.className='decoy-square '+((row+col)%2===0?'light':'dark');button.dataset.square=square;
+   const target=selected==='e5'&&square==='d6';
+   if(selected===square||played&&square==='d6')button.classList.add('is-selected');
+   if(target)button.classList.add('is-target');
+   if(played&&square==='d5')button.classList.add('is-capture');
+   const label=piece?(piece[0]==='w'?'White ':'Black ')+names[piece[1]]:'empty square';
+   button.setAttribute('aria-label',square+', '+label+(target?', en passant destination':''));
+   button.setAttribute('aria-pressed',selected===square?'true':'false');
+   if(piece){const span=document.createElement('span');span.className=piece[0]==='w'?'piece-white':'piece-black';span.textContent=glyph[piece];button.appendChild(span);}
+   if(col===0||row===7){const coord=document.createElement('span');coord.className='decoy-coord';coord.textContent=(col===0?String(8-row):'')+(row===7?'abcdefgh'[col]:'');button.appendChild(coord);}
+   board.appendChild(button);
+  }
+  turn.textContent=played?'Move complete':'White to move';
+ }
+ function playMove(){
+  if(played)return;
+  delete pieces.e5;
+  delete pieces.d5;
+  pieces.d6='wp';
+  selected=null;
+  played=true;
+  render();
+  explanation.textContent='Correct: 1. exd6 e.p. The white pawn lands on d6, and the black pawn is removed from d5. The capture is only available on this immediate move.';
+ }
+ board.addEventListener('click',event=>{
+  const squareButton=event.target.closest('[data-square]');
+  if(!squareButton||played)return;
+  const square=squareButton.dataset.square;
+  if(selected==='e5'&&square==='d6'){playMove();return;}
+  if(square==='e5'){
+   selected='e5';
+   explanation.textContent='The white pawn is selected. Tap d6—the square the black pawn passed over.';
+   render();
+   return;
+  }
+  if(selected==='e5'){
+   explanation.textContent='For this en passant capture, move the pawn diagonally from e5 to d6. The pawn on d5 is the one captured.';
+   return;
+  }
+  explanation.textContent='Start by selecting the white pawn on e5.';
+ });
+ document.getElementById('enPassantShow').addEventListener('click',playMove);
+ document.getElementById('enPassantReset').addEventListener('click',()=>{
+  pieces=Object.assign({},startingPieces);selected=null;played=false;render();
+  explanation.textContent='Board reset. White to move: select the pawn on e5, then tap d6.';
+ });
+ render();
+
+})();
+
+/* Interactive Lesson 16 board: chess.js enforces every castling rule. */
+(function(){
+ const root=document.getElementById('castlingTrainer');if(!root)return;
+ const board=document.getElementById('castlingBoard');
+ const turn=document.getElementById('castlingTurn');
+ const scenario=document.getElementById('castlingScenario');
+ const explanation=document.getElementById('castlingExplanation');
+ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+ const cases={
+  short:{fen:'k7/8/8/8/8/8/8/4K2R w K - 0 1',from:'e1',to:'g1',label:'Legal kingside castling',intro:'The path is clear, neither king nor rook has moved, and the king’s route is safe.'},
+  long:{fen:'k7/8/8/8/8/8/8/R3K3 w Q - 0 1',from:'e1',to:'c1',label:'Legal queenside castling',intro:'The path b1, c1, and d1 is empty, the king and rook have not moved, and the king’s route is safe.'},
+  attacked:{fen:'k4r2/8/8/8/8/8/8/4K2R w K - 0 1',from:'e1',to:'g1',label:'Illegal: f1 is attacked',intro:'The black rook on f8 attacks f1. The king would cross that attacked square, so castling is illegal.'},
+  blocked:{fen:'k7/8/8/8/8/8/8/4KB1R w K - 0 1',from:'e1',to:'g1',label:'Illegal: bishop blocks the path',intro:'White’s bishop on f1 sits between the king and rook. Every square between them must be empty.'},
+  moved:{fen:'k7/8/8/8/8/8/8/4K2R w - - 0 1',from:'e1',to:'g1',label:'Illegal: king moved earlier',intro:'The king has already moved in this example. Castling rights are lost permanently, even though the king is back on e1.'}
+ };
+ let active='short',game=null,selected=null,targets=[];
+ function render(){
+  board.textContent='';
+  const rows=game.board();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   const sq='abcdefgh'[c]+(8-r),piece=rows[r][c],button=document.createElement('button');
+   button.type='button';button.className='decoy-square '+((r+c)%2===0?'light':'dark');button.dataset.square=sq;
+   const target=targets.some(m=>m.to===sq);
+   if(selected===sq)button.classList.add('is-selected');
+   if(target)button.classList.add(piece?'is-capture':'is-target');
+   const name=piece?({k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'}[piece.type]):'empty';
+   button.setAttribute('aria-label',sq+', '+(piece?(piece.color==='w'?'White ':'Black ')+name:'empty square')+(target?', legal move destination':''));
+   if(piece){const span=document.createElement('span');span.className=piece.color==='w'?'piece-white':'piece-black';span.textContent=glyph[piece.color+piece.type];button.appendChild(span);}
+   if(c===0||r===7){const coord=document.createElement('span');coord.className='decoy-coord';coord.textContent=(c===0?String(8-r):'')+(r===7?'abcdefgh'[c]:'');button.appendChild(coord);}
+   board.appendChild(button);
+  }
+  turn.textContent=game.game_over()?'Position complete':(game.turn()==='w'?'White':'Black')+' to move'+(game.in_check()?' · CHECK':'');
+ }
+ function load(key){
+  active=key;const item=cases[key];game=new Chess(item.fen);selected=null;targets=[];
+  scenario.textContent=item.label+': '+item.intro;
+  explanation.textContent='Select the white king on e1. Highlighted squares are legal destinations; castling moves the rook automatically.';
+  document.querySelectorAll('[data-castle-case]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.castleCase===key?'true':'false'));
+  render();
+ }
+ function attempt(){
+  if(!game)return;
+  const item=cases[active],move=game.move({from:item.from,to:item.to});
+  selected=null;targets=[];
+  if(move){
+   explanation.textContent='Legal! '+move.san+'. The king moved to '+item.to+' and the rook moved beside it automatically. Notice the rook’s new square.';
+  }else{
+   explanation.textContent='Castling is illegal here. '+item.intro+' Chess rules reject the move, so neither piece moves.';
+  }
+  render();
+ }
+ board.addEventListener('click',event=>{
+  const button=event.target.closest('[data-square]');if(!button||!game)return;
+  const square=button.dataset.square;
+  if(selected&&targets.some(move=>move.to===square)){
+   const move=game.move({from:selected,to:square});
+   if(move){selected=null;targets=[];explanation.textContent='Legal move: '+move.san+'. The rook has also moved automatically.';render();return;}
+  }
+  const piece=game.get(square);
+  if(piece&&piece.color===game.turn()){
+   selected=square;targets=game.moves({square,verbose:true});render();
+   explanation.textContent=square==='e1'?'The king is selected. Try g1 for O-O or c1 for O-O-O when that destination is legal.':'Select the king on e1 to practise castling.';
+  }else{
+   selected=null;targets=[];render();
+  }
+ });
+ document.querySelectorAll('[data-castle-case]').forEach(button=>button.addEventListener('click',()=>load(button.dataset.castleCase)));
+ document.getElementById('castlingTry').addEventListener('click',attempt);
+ document.getElementById('castlingReset').addEventListener('click',()=>load(active));
+ try{
+  if(typeof Chess!=='function')throw new Error('The chess rules library did not load. Reload this lesson when the connection is available.');
+  for(const [key,item] of Object.entries(cases)){
+   const verifier=new Chess(item.fen),move=verifier.move({from:item.from,to:item.to});
+   const shouldBeLegal=key==='short'||key==='long';
+   if(Boolean(move)!==shouldBeLegal)throw new Error('Castling rule check failed for: '+key);
+   if(move&&move.san!==(key==='long'?'O-O-O':'O-O'))throw new Error('Unexpected castling notation for: '+key);
+  }
+  load('short');
+ }catch(error){
+  board.textContent='Interactive board unavailable.';
+  explanation.textContent=error.message;
+ }
+})();

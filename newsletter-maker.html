@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<title>MaxChess Owner Newsletter Maker</title>
+<style>
+:root{color-scheme:dark;--bg:#090d16;--panel:#121c2c;--gold:#f4c95d;--blue:#39a9ff;--muted:#b9c5d6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#172b49 0,var(--bg) 58%);color:#f7f8fb;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(1100px,94vw);margin:auto;padding:28px 0 60px}a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}
+header{margin:24px 0}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.05;color:var(--gold);margin:.2em 0}.muted,small{color:var(--muted)}
+.layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.panel{padding:22px;border:1px solid #34445b;border-radius:18px;background:linear-gradient(145deg,#172438,#0e1624);box-shadow:0 14px 40px #0005}
+label{display:block;font-weight:700;margin:13px 0 5px}input,textarea{width:100%;padding:12px;border:1px solid #40516a;border-radius:9px;background:#091321;color:#fff;font:inherit}textarea{min-height:105px;resize:vertical}
+button,.button{display:inline-block;border:0;border-radius:10px;padding:12px 16px;background:var(--gold);color:#111827;font-weight:850;font:inherit;cursor:pointer;margin:8px 6px 0 0}button.secondary{background:#24364d;color:#fff;border:1px solid #50617a}
+#preview{width:100%;height:680px;border:1px solid #40516a;border-radius:12px;background:#fff}
+.status{min-height:1.5em;color:var(--blue)}.hidden{display:none!important}.template-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.template-row button{margin:0;flex:1 1 145px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main>
+<nav><a href="./">← Back to MaxChess</a> · <a href="newsletter.html">Public newsletter page</a> · <a href="owner-control.html">Owner Control Center</a></nav>
+<header><div class="muted">OWNER-ONLY WORKSPACE</div><h1>📰 Make a Newsletter</h1><p class="muted">Start with a ready-made edition, edit the words, add an optional picture, preview it, then save or export. Publish a finished edition directly to the public MaxChess Newsletter page.</p></header>
+<section class="panel" id="gate"><h2>Checking owner access…</h2><p class="status" id="gateStatus">Verifying your signed-in MaxChess account.</p><p class="muted">If you are not signed in, return to MaxChess, sign in with the owner account, and open this tool again.</p></section>
+<div id="workspace" class="hidden">
+<div class="layout">
+<section class="panel">
+<h2>Newsletter editor</h2>
+<div class="template-row" aria-label="Newsletter starter templates">
+<button type="button" class="secondary" data-template="weekly">Weekly update</button><button type="button" class="secondary" data-template="monthly">Monthly edition</button>
+<button type="button" class="secondary" data-template="tournament">Tournament edition</button>
+<button type="button" class="secondary" data-template="learning">Learn &amp; play</button>
+</div>
+<p class="muted">Choose a starter, then edit any field. These are editable drafts, not automatically verified news.</p>
+<label for="edition">Edition</label><input id="edition" maxlength="80" value="MaxChess Weekly — November 12, 2026">
+<label for="imageUrl">Optional newsletter picture URL</label><input id="imageUrl" type="url" placeholder="https://example.com/chess-picture.jpg" inputmode="url">
+<label for="imageAlt">Picture description</label><input id="imageAlt" maxlength="120" placeholder="Describe the picture for readers using screen readers">
+<label for="headline">Main headline</label><input id="headline" maxlength="120" value="Think Fast. Play Smart. Win Big.">
+<label for="intro">Introduction</label><textarea id="intro" maxlength="1200">Welcome to this week’s MaxChess update! We’re working to make chess more exciting, accessible, and fun for everyone. Here are some ideas and improvements being explored.</textarea>
+<label for="featureTitle">Feature title</label><input id="featureTitle" maxlength="120" value="More Ways to Enjoy Chess">
+<label for="featureBody">Feature details</label><textarea id="featureBody" maxlength="1800">We’re exploring more chess clock designs and time controls, 3D chessboards and pieces, more computer-opponent options, and new chess mini-games. These are ideas being worked on, not a promise that every feature is available today.</textarea>
+<label for="tipTitle">Chess tip title</label><input id="tipTitle" maxlength="120" value="This Week’s Chess Challenge">
+<label for="tipBody">Chess tip</label><textarea id="tipBody" maxlength="1200">Challenge: Can you win a game without moving your queen until move 10? Chess tip: Before every move, check what your opponent is threatening.</textarea>
+<label for="eventTitle">Tournament or community title</label><input id="eventTitle" maxlength="120" value="Chess Should Be Free">
+<label for="eventBody">Tournament or community details</label><textarea id="eventBody" maxlength="1200">MaxChess is a free chess website. Everyone should have the opportunity to play, learn, and improve. We’re also working toward a better experience on phones and tablets.</textarea>
+<label for="ctaText">Website link text</label><input id="ctaText" maxlength="80" value="Play free chess on MaxChess">
+<label for="ctaUrl">Website link URL</label><input id="ctaUrl" type="url" value="https://themaxchessss.github.io">
+<div><button id="previewBtn" type="button">Update preview</button><button id="saveBtn" class="secondary" type="button">Save draft on this device</button><button id="archiveBtn" class="secondary" type="button">Save to Newsletter History</button><button id="copyBtn" class="secondary" type="button">Copy newsletter HTML</button><button id="downloadBtn" class="secondary" type="button">Download HTML</button><button id="publishBtn" type="button">Publish to Public Newsletter</button><button id="preparePublishBtn" class="secondary" type="button">Download Publish File</button></div>
+<p id="status" class="status" role="status" aria-live="polite">Draft is not published or sent.</p><p class="muted">Tap <strong>Publish to Public Newsletter</strong> to publish directly. Only the signed-in MaxChess owner can do this. The download option is a backup/manual method.</p>
+</section>
+<section class="panel"><h2>Live preview</h2><p class="muted">Check every detail before copying it into your newsletter email provider.</p><iframe id="preview" title="Newsletter preview" sandbox=""></iframe></section>
+</div>
+</div>
+</main>
+<script>
+(function(){
+const OWNER_ID='f686e7f3-45ee-47bd-9279-c835b088744b';
+const $=id=>document.getElementById(id);
+let supabaseClient=null;
+const fields=['edition','headline','intro','featureTitle','featureBody','tipTitle','tipBody','eventTitle','eventBody','ctaText','ctaUrl','imageUrl','imageAlt'];
+const escapeHtml=value=>String(value||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const textBlock=value=>escapeHtml(value).replace(/\n/g,'<br>');
+function values(){const out={};fields.forEach(id=>out[id]=$(id).value.trim());return out}
+function build(data){
+ let url='https://themaxchessss.github.io';
+ try{const parsed=new URL(data.ctaUrl||url);if(parsed.protocol==='https:')url=parsed.href}catch(_e){}
+ const section=(title,body)=>body?'<section style="padding:22px 0;border-top:1px solid #dbe2ea"><h2 style="color:#15243a;margin:0 0 10px">'+escapeHtml(title)+'</h2><p style="line-height:1.7;color:#35445a;margin:0">'+textBlock(body)+'</p></section>':'';
+ let picture='';try{const parsedImage=new URL(data.imageUrl||'');if(parsedImage.protocol==='https:'&&data.imageUrl){picture='<img src="'+escapeHtml(parsedImage.href)+'" alt="'+escapeHtml(data.imageAlt||'MaxChess newsletter image')+'" style="display:block;width:100%;height:auto;max-height:360px;object-fit:cover;border-radius:12px;margin:18px 0">'}}catch(_e){}
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(data.edition)+'</title></head><body style="margin:0;background:#eef2f7;padding:24px;font-family:Arial,sans-serif;color:#15243a"><main style="max-width:680px;margin:auto;background:#fff;border-radius:16px;padding:clamp(20px,5vw,38px);border:1px solid #dbe2ea"><p style="color:#167fc1;font-weight:bold;letter-spacing:2px;text-transform:uppercase">MAXCHESS NEWSLETTER</p>'+picture+'<h1 style="font-size:38px;line-height:1.1;color:#bd8c19;margin:12px 0">'+escapeHtml(data.headline)+'</h1><p style="font-size:17px;line-height:1.7;color:#35445a">'+textBlock(data.intro)+'</p>'+section(data.featureTitle,data.featureBody)+section(data.tipTitle,data.tipBody)+section(data.eventTitle,data.eventBody)+'<p style="margin:26px 0"><a href="'+escapeHtml(url)+'" style="display:inline-block;background:#f4c95d;color:#111827;text-decoration:none;font-weight:bold;padding:14px 20px;border-radius:9px">'+escapeHtml(data.ctaText||'Play free chess on MaxChess')+'</a></p><p style="border-top:1px solid #dbe2ea;padding-top:16px;color:#64748b;font-size:12px">MaxChess · Free online chess<br><a href="https://themaxchessss.github.io/newsletter.html">Newsletter information</a></p></main></body></html>';
+}
+function updatePreview(){const data=values();$('preview').srcdoc=build(data)}
+function setStatus(message){$('status').textContent=message}
+function restore(){try{const saved=JSON.parse(localStorage.getItem('maxchess_newsletter_draft')||'null');if(saved)fields.forEach(id=>{if(typeof saved[id]==='string')$(id).value=saved[id]})}catch(_e){}}
+const templates={
+weekly:{edition:'MaxChess Weekly',headline:'This Week at MaxChess',intro:'Welcome to this week’s MaxChess update! Here are the latest verified improvements and what the community can try next.',featureTitle:'What’s new',featureBody:'Add only features that have been checked on the live website. Include what changed and where readers can find it.',tipTitle:'Chess tip of the week',tipBody:'Before every move, ask: what is my opponent threatening, and what will my move leave undefended?',eventTitle:'Community corner',eventBody:'Add a confirmed event, challenge, or community announcement. If there is no event this week, remove this section.',ctaText:'Play free chess on MaxChess',ctaUrl:'https://themaxchessss.github.io'},
+tournament:{edition:'MaxChess Tournament Edition',headline:'Your Next Chess Challenge',intro:'Welcome! This edition is about chess challenges and friendly competition. Check the details below before sharing.',featureTitle:'Tournament details',featureBody:'Add the confirmed date, time zone, time control, format, entry instructions, and link. Do not publish until the event is confirmed.',tipTitle:'Tournament preparation tip',tipBody:'Play a few slow practice games, check your pieces are protected, and manage your clock.',eventTitle:'How to take part',eventBody:'Add accurate registration steps and eligibility details, or remove this section if no tournament is open.',ctaText:'Visit MaxChess',ctaUrl:'https://themaxchessss.github.io'},
+learning:{edition:'MaxChess Learn Edition',headline:'Find a Knight Fork!',intro:'A knight fork is a clever double attack. Learn how one knight move can threaten two pieces at once, then try a quick challenge.',featureTitle:'Mini-lesson: The knight fork',featureBody:'A knight fork happens when one knight move attacks two or more enemy pieces at the same time. Knights jump in an L-shape: two squares in one direction and one square sideways.\n\nSimplified example: White has a knight on c4. It jumps to e5, written Ne5+. From e5, the knight attacks a black king on f7 and a black queen on d7. The plus sign means the king is in check. Only these key pieces are shown; assume no other black piece can capture the knight.',tipTitle:'Try this challenge',tipBody:'Before moving a knight, look at every square it can jump to. Can one landing square attack two targets? Checks are especially powerful. Also ask whether the knight will be safe after it lands.',eventTitle:'Quick quiz',eventBody:'Question: After Ne5+, which piece must Black deal with first?\nAnswer: The king. A king in check must be made safe before Black can play another move. The queen on d7 is also attacked. In this simplified position, if the knight cannot be captured, White can win the queen next.\n\nPractice: In your next game, look for a knight move that gives check and attacks a second piece.',ctaText:'Learn and play free chess',ctaUrl:'https://themaxchessss.github.io'},monthly:{edition:'MaxChess Monthly',headline:'Your Month at MaxChess',intro:'Welcome to the monthly MaxChess roundup! Review the confirmed updates, chess ideas, and community news from this month.',featureTitle:'This month on MaxChess',featureBody:'Summarize only improvements that are live and checked. Include the date and where readers can find each feature.',tipTitle:'Monthly chess lesson',tipBody:'Choose one chess skill to practice this month. Explain the idea, give a simple example, and include a short challenge.',eventTitle:'Coming up',eventBody:'List only confirmed tournaments, events, or community activities with dates and time zones. Remove this section if nothing is confirmed.',ctaText:'Play free chess on MaxChess',ctaUrl:'https://themaxchessss.github.io'},};
+document.querySelectorAll('[data-template]').forEach(button=>button.addEventListener('click',()=>{const data=templates[button.dataset.template];if(!data)return;Object.keys(data).forEach(id=>{if($(id))$(id).value=data[id]});$('imageUrl').value='';$('imageAlt').value='';updatePreview();setStatus('Starter loaded. Edit it, then save or export your newsletter.');}));
+$('previewBtn').addEventListener('click',updatePreview);
+fields.forEach(id=>$(id).addEventListener('input',updatePreview));
+$('saveBtn').addEventListener('click',()=>{try{localStorage.setItem('maxchess_newsletter_draft',JSON.stringify(values()));setStatus('Draft saved in this browser on this device.')}catch(_e){setStatus('Could not save locally. You can still copy or download the HTML.')}});
+$('archiveBtn').addEventListener('click',()=>{try{const items=JSON.parse(localStorage.getItem('maxchess_newsletter_archive_v1')||'[]');items.unshift({savedAt:new Date().toISOString(),data:values()});localStorage.setItem('maxchess_newsletter_archive_v1',JSON.stringify(items.slice(0,30)));setStatus('Edition added to Newsletter History on this device.')}catch(_e){setStatus('Could not save the edition history in this browser.')}});
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(build(values()));setStatus('Newsletter HTML copied. Paste it into your email newsletter editor.')}catch(_e){setStatus('Clipboard access was blocked. Use Download HTML instead.')}});
+$('preparePublishBtn').addEventListener('click',()=>{const blob=new Blob([build(values())],{type:'text/html;charset=utf-8'});const link=document.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download='latest-newsletter.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus('Publish file prepared. Upload latest-newsletter.html to the root of the MaxChess GitHub repository and commit the change. It will then appear on the public Newsletter page. Preparing the file alone does not publish it.');});
+$('downloadBtn').addEventListener('click',()=>{const blob=new Blob([build(values())],{type:'text/html;charset=utf-8'});const link=document.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download='maxchess-newsletter.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus('Newsletter HTML downloaded. It has not been published or emailed.')});
+$('publishBtn').addEventListener('click',async()=>{
+ const button=$('publishBtn');button.disabled=true;button.textContent='Publishing…';setStatus('Publishing to the public newsletter…');
+ try{
+  if(!supabaseClient)throw new Error('Owner sign-in is not ready. Reload this page after signing in.');
+  const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;
+  if(!data.user)throw new Error('Please sign in again.');
+  const edition=values().edition||'MaxChess Newsletter';
+  const {data:result,error:publishError}=await supabaseClient.functions.invoke('maxchess-publish-newsletter',{body:{edition,html:build(values())}});
+  if(publishError)throw publishError;
+  if(!result?.published)throw new Error(result?.error||'The newsletter was not published.');
+  setStatus('Published! Everyone can now read it on the public MaxChess Newsletter page.');
+  button.textContent='Published ✓';
+ }catch(error){setStatus(error.message||'Publishing failed. Your draft is still saved on this device.');button.textContent='Publish to Public Newsletter';}
+ finally{button.disabled=false;}
+});
+async function init(){
+ try{
+  const config=JSON.parse(localStorage.getItem('maxchess_auth_config')||'null');
+  if(!config?.url||!config?.key||!window.supabase?.createClient)throw new Error('Sign in to MaxChess first so this browser has its account connection.');
+  supabaseClient=window.supabase.createClient(config.url,config.key);
+  const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;
+  if(!data.user)throw new Error('No signed-in account found. Sign in to MaxChess and reopen this page.');
+  if(data.user.id!==OWNER_ID)throw new Error('Access denied. This workspace is only for the MaxChess owner account.');
+  $('gate').classList.add('hidden');$('workspace').classList.remove('hidden');restore();updatePreview();
+ }catch(error){$('gateStatus').textContent=error.message||'Could not verify owner access.'}
+}
+init();
+})();
+</script>
+</body>
+</html>

@@ -13,18 +13,30 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - name: Copy every file from the live MaxChess repository
+      - name: Mirror source and record diagnostics
         shell: bash
         run: |
-          set -euo pipefail
-          git clone --depth 1 --branch main https://github.com/themaxchessss/themaxchessss.github.io.git /tmp/maxchess-source
-          rsync -a --delete --exclude='.git' /tmp/maxchess-source/ ./
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Backup already matches the source."
-            exit 0
-          fi
-          git commit -m "Mirror complete MaxChess main branch"
-          git push origin HEAD:main
+          set +e
+          {
+            set -euxo pipefail
+            git clone --depth 1 --branch main https://github.com/themaxchessss/themaxchessss.github.io.git /tmp/maxchess-source
+            rsync -a --delete --exclude='.git' /tmp/maxchess-source/ ./
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "Mirror complete MaxChess main branch"
+              git push origin HEAD:main
+            fi
+          } >/tmp/maxchess-sync.log 2>&1
+          result=$?
+          echo "exit_code=$result" >> /tmp/maxchess-sync.log
+          cat /tmp/maxchess-sync.log
+          exit 0
+      - name: Upload sync log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maxchess-sync-log
+          path: /tmp/maxchess-sync.log
+          if-no-files-found: error

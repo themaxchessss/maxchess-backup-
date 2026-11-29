@@ -1,0 +1,258 @@
+name: MaxChess hourly health check
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/health-check.yml"
+      - "*.html"
+      - "**/*.html"
+      - "*.js"
+      - "**/*.js"
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  website-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test tools
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Wait for the current commit to be published
+        run: |
+          page_url="https://themaxchessss.github.io/training-planner.html?health=${GITHUB_SHA}"
+          broadcast_url="https://themaxchessss.github.io/tournament-broadcast.html?health=${GITHUB_SHA}"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --location "$page_url" | grep -Fq '.lesson-example code' && curl --fail --silent --location "$broadcast_url" | grep -Fq 'MAXCHESS LIVE'; then
+              echo "Latest training and MaxChess Live broadcast pages are published."
+              exit 0
+            fi
+            echo "Waiting for Pages to publish ${GITHUB_SHA} (attempt ${attempt}/30)..."
+            sleep 2
+          done
+          echo "GitHub Pages did not publish the current training page commit in time."
+          exit 1
+
+      - name: Smoke-test published pages on desktop, tablet and touch
+        id: smoke
+        run: |
+          cat > health-check.cjs <<'EOF'
+          const { chromium } = require('playwright');
+
+          const origin = 'https://themaxchessss.github.io';
+          const routes = [
+            '/',
+            '/training-planner.html',
+            '/notation-sheet-session.html',
+            '/tournament-desk.html',
+            '/maxchess-top-100.html',
+            '/chess-clock.html',
+            '/dgt-hub.html',
+            '/tournament-broadcast.html',
+            '/tournament-broadcast.html?mode=obs',
+            '/tournament-broadcast.html?demo=1',
+            '/tournament-broadcast.html?mode=obs&demo=1',
+            '/team-workspace.html',
+            '/workbench.html',
+            '/workspace.html',
+            '/team.html',
+            '/newsletter.html',
+            '/support.html',
+            '/privacy.html',
+            '/terms.html'
+          ];
+          const devices = [
+            { name: 'desktop', viewport: { width: 1280, height: 900 }, scale: 1 },
+            { name: 'tablet', viewport: { width: 820, height: 1180 }, scale: 1 },
+            { name: 'iPad-sized touch simulation', viewport: { width: 810, height: 1080 }, scale: 2, touch: true, mobile: true }
+          ];
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const problems = [];
+            const checkedLinks = new Set();
+
+            for (const device of devices) {
+              const context = await browser.newContext({
+                viewport: device.viewport,
+                deviceScaleFactor: device.scale,
+                isMobile: Boolean(device.mobile),
+                hasTouch: Boolean(device.touch)
+              });
+
+              for (const route of routes) {
+                const page = await context.newPage();
+                page.on('pageerror', error => problems.push(`[${device.name} ${route}] JavaScript exception: ${error.message}`));
+                page.on('console', msg => {
+                  if (msg.type() === 'error') problems.push(`[${device.name} ${route}] Console error: ${msg.text()}`);
+                });
+                page.on('requestfailed', request => {
+                  if (request.url().startsWith(origin + '/')) {
+                    problems.push(`[${device.name} ${route}] Failed first-party request: ${request.url()} (${request.failure()?.errorText})`);
+                  }
+                });
+
+                try {
+                  const response = await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 45000 });
+                  if (!response || response.status() !== 200) {
+                    problems.push(`[${device.name} ${route}] Expected HTTP 200, received ${response?.status() ?? 'no response'}`);
+                  }
+
+                  await page.waitForTimeout(700);
+                  const pageState = await page.evaluate(() => ({
+                    title: document.title.trim(),
+                    textLength: (document.body?.innerText || '').trim().length,
+                    bodyVisible: Boolean(document.body && document.body.getBoundingClientRect().height > 0),
+                    viewportWidth: document.documentElement.clientWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    brokenImages: [...document.images]
+                      .filter(img => img.complete && img.naturalWidth === 0 && img.currentSrc)
+                      .map(img => img.currentSrc),
+                    links: [...document.querySelectorAll('a[href]')].map(a => ({
+                      href: a.href,
+                      text: (a.innerText || a.getAttribute('aria-label') || '').trim()
+                    }))
+                  }));
+
+                  if (!pageState.title) problems.push(`[${device.name} ${route}] Page has no document title`);
+                  if (pageState.textLength < 40) problems.push(`[${device.name} ${route}] Page appears blank or has too little visible text (${pageState.textLength} characters)`);
+                  if (!pageState.bodyVisible) problems.push(`[${device.name} ${route}] Document body is not visible`);
+                  if (device.touch && pageState.documentWidth > pageState.viewportWidth + 4) {
+                    const offenders = await page.evaluate(() => [...document.querySelectorAll('body *')]
+                      .map(el => {
+                        const rect = el.getBoundingClientRect();
+                        return { tag: el.tagName.toLowerCase(), id: el.id || '', className: String(el.className || '').slice(0, 100),
+                          left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width),
+                          scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+                      })
+                      .filter(item => item.right > document.documentElement.clientWidth + 4 || item.left < -4)
+                      .sort((a, b) => b.right - a.right)
+                      .slice(0, 8));
+                    problems.push(`[${device.name} ${route}] Horizontal overflow: document is ${pageState.documentWidth}px wide in a ${pageState.viewportWidth}px viewport. Offending elements: ${JSON.stringify(offenders)}`);
+                  }
+                  for (const imageUrl of pageState.brokenImages) {
+                    problems.push(`[${device.name} ${route}] Broken image: ${imageUrl}`);
+                  }
+
+                  const routeUrl = new URL(origin + route);
+                  if (routeUrl.pathname === '/tournament-broadcast.html' && routeUrl.searchParams.get('mode') !== 'obs') {
+                    const hasControls = await page.evaluate(() => Boolean(
+                      document.querySelector('#connectBtn') && document.querySelector('#chessBoard') &&
+                      document.querySelector('#roundSelect') && document.querySelector('#connectionStatus')
+                    ));
+                    if (!hasControls) problems.push(`[${device.name} ${route}] Broadcast controls or chessboard are missing`);
+                    else {
+                      await page.locator('#connectBtn').click();
+                      const validation = await page.locator('#connectionStatus').innerText();
+                      if (!validation.includes('link could not be read')) problems.push(`[${device.name} ${route}] Invalid-link validation did not respond to a tap/click`);
+                    }
+                  }
+                  if (routeUrl.pathname === '/tournament-broadcast.html' && routeUrl.searchParams.get('mode') === 'obs') {
+                    const setupHidden = await page.locator('#setup').evaluate(el => getComputedStyle(el).display === 'none');
+                    if (!setupHidden) problems.push(`[${device.name} ${route}] OBS mode did not hide setup controls`);
+                  }
+
+                  if (routeUrl.pathname === '/tournament-broadcast.html' && routeUrl.searchParams.get('demo') === '1') {
+                    const demoState = await page.evaluate(() => ({
+                      status: document.querySelector('#gameStatus')?.textContent,
+                      squares: document.querySelectorAll('#chessBoard .square').length,
+                      pieces: document.querySelectorAll('#chessBoard .piece').length,
+                      latestMove: document.querySelector('#lastMove')?.textContent
+                    }));
+                    if (demoState.status !== 'DEMO PREVIEW') problems.push(`[${device.name} ${route}] Demo preview status was not shown`);
+                    if (demoState.squares !== 64 || demoState.pieces < 30) problems.push(`[${device.name} ${route}] Demo board did not reconstruct a complete chess position: ${JSON.stringify(demoState)}`);
+                    if (demoState.latestMove !== 'Be7') problems.push(`[${device.name} ${route}] Demo move replay did not reach the expected final move: ${demoState.latestMove}`);
+                  }
+
+                  for (const link of pageState.links) {
+                    if (!link.href.startsWith(origin + '/')) continue;
+                    const url = new URL(link.href);
+                    const fragment = decodeURIComponent(url.hash.slice(1));
+                    url.hash = '';
+                    const target = url.href;
+                    if (!checkedLinks.has(target)) checkedLinks.add(target);
+                    if (fragment && new URL(target).pathname === new URL(origin + route).pathname) {
+                      const exists = await page.evaluate(id =>
+                        Boolean(document.getElementById(id) || [...document.getElementsByName(id)].length),
+                        fragment
+                      );
+                      if (!exists) problems.push(`[${device.name} ${route}] Missing in-page link target #${fragment}`);
+                    }
+                  }
+                } catch (error) {
+                  problems.push(`[${device.name} ${route}] Page test failed: ${error.message}`);
+                } finally {
+                  await page.close();
+                }
+              }
+              await context.close();
+            }
+
+            const requestContext = await browser.newContext();
+            for (const url of checkedLinks) {
+              try {
+                const response = await requestContext.request.get(url, { timeout: 20000 });
+                if (response.status() >= 400) problems.push(`Broken internal link (${response.status()}): ${url}`);
+              } catch (error) {
+                problems.push(`Could not verify internal link ${url}: ${error.message}`);
+              }
+            }
+            await requestContext.close();
+            await browser.close();
+
+            if (problems.length) {
+              console.error('MAXCHESS HEALTH CHECK FAILED');
+              for (const problem of [...new Set(problems)]) console.error('- ' + problem);
+              process.exit(1);
+            }
+            console.log(`Passed: ${routes.length} published pages across ${devices.length} viewport profiles; checked ${checkedLinks.size} unique internal links, page errors, loaded images and touch-width overflow.`);
+          })().catch(error => { console.error(error); process.exit(1); });
+          EOF
+          node health-check.cjs
+
+      - name: Open or update a problem report
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '[Automated health check] MaxChess may have a problem';
+            const { owner, repo } = context.repo;
+            const runs = await github.rest.issues.listForRepo({ owner, repo, state: 'open', per_page: 100 });
+            const existing = runs.data.find(issue => issue.title === title);
+            const body = 'The hourly MaxChess website smoke test failed. Check the failed workflow run for details: ' + context.serverUrl + '/' + owner + '/' + repo + '/actions/runs/' + context.runId;
+            if (existing) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            } else {
+              await github.rest.issues.create({ owner, repo, title, body, labels: [] });
+            }
+
+      - name: Close problem report after a successful check
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '[Automated health check] MaxChess may have a problem';
+            const { owner, repo } = context.repo;
+            const runs = await github.rest.issues.listForRepo({ owner, repo, state: 'open', per_page: 100 });
+            const existing = runs.data.find(issue => issue.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body: 'The latest hourly health check passed. Automatically closing this report.' });
+              await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+            }
